@@ -36,6 +36,9 @@ if _SOVEREIGN_PARENT not in sys.path:
 _TREATY_PARENT = str(ROOT / "treaty")
 if _TREATY_PARENT not in sys.path:
     sys.path.insert(0, _TREATY_PARENT)
+_MAIL_PARENT = str(ROOT / "mail")
+if _MAIL_PARENT not in sys.path:
+    sys.path.insert(0, _MAIL_PARENT)
 
 
 def build_health(cfg: dict[str, Any]) -> dict[str, Any]:
@@ -109,6 +112,14 @@ def build_health(cfg: dict[str, Any]) -> dict[str, Any]:
             "holds_user_private_keys": False,
             "hardware_hsm": False,
             "audit_status": "not_performed",
+            "production_clearance": False,
+        },
+        "mail": {
+            "enabled": True,
+            "version": "0.1.0",
+            "protocols": ["smtp", "imap", "jmap"],
+            "auth_protocols": ["spf", "dkim", "dmarc"],
+            "mls_e2ee": "UNAVAILABLE (E_NOSYS)",
             "production_clearance": False,
         },
     }
@@ -248,6 +259,53 @@ def _build_genesis(cfg: dict[str, Any]):
     )
     pulse_engine.on_published = pulse_ws_hub.fanout_envelope
 
+    mcfg = cfg.get("mail") or {}
+    mail_db_path = data_dir / (gcfg.get("mail_db_filename") or "mail.sqlite3")
+    mail_secure_dir = data_dir / (gcfg.get("mail_secure_dir") or "mail-secure")
+    mail_api = None
+    mail_engine = None
+    try:
+        from veltrix_mail.api import MailAPI
+        from veltrix_mail.engine import MailEngine
+        from veltrix_mail.store import MailStore
+    except ImportError:
+        if "mail" in cfg:
+            raise
+    else:
+        mail_engine = MailEngine(
+            MailStore(mail_db_path),
+            secure_dir=mail_secure_dir,
+            hostname=str(mcfg.get("hostname") or "mail.veltrix.test"),
+            shared_dns_hub=mcfg.get("shared_dns_hub"),
+            genesis_engine=engine,
+            identity_engine=identity_engine,
+            vault_engine=vault_engine,
+            pulse_engine=pulse_engine,
+            treaty_engine=treaty_engine,
+            rate_limit_per_min=int((cfg.get("security") or {}).get("rate_limit_per_min") or 120),
+        )
+        mail_api = MailAPI(mail_engine, resolve_actor=_resolve_pulse_actor)
+
+        def _on_treaty_mail_ingress(env: dict[str, Any]) -> None:
+            meta = env.get("encryption_metadata") or {}
+            mail_engine.ingest_federation_message(
+                recipient=str(meta.get("recipient_email") or env.get("recipient_identity_id") or ""),
+                sender_addr_or_id=str(meta.get("sender_email") or env.get("sender_identity_id") or ""),
+                federation_msg_id=str(env.get("federation_message_id") or ""),
+                hpke_envelope={
+                    "suite": meta.get("suite") or "HPKE_X25519_HKDF_SHA256_CHACHA20POLY1305",
+                    "encapsulated_key": meta.get("encapsulated_key") or "",
+                    "ciphertext": env.get("encrypted_payload") or "",
+                    "aad_b64": meta.get("aad_b64") or "",
+                    "treaty_id": env.get("treaty_id"),
+                    "sender_identity_id": env.get("sender_identity_id"),
+                    "recipient_identity_id": env.get("recipient_identity_id"),
+                },
+                source_domain_id=str(env.get("source_domain_id") or ""),
+            )
+
+        treaty_engine.mail_ingress_hook = _on_treaty_mail_ingress
+
     return (
         GenesisAPI(engine, auth),
         IdentityAPI(identity_engine),
@@ -256,12 +314,15 @@ def _build_genesis(cfg: dict[str, Any]):
         pulse_ws_hub,
         sovereign_api,
         treaty_api,
+        mail_api,
+        mail_engine,
         str(db_path),
         str(identity_db_path),
         str(vault_db_path),
         str(pulse_db_path),
         str(sovereign_db_path),
         str(treaty_db_path),
+        str(mail_db_path),
     )
 
 
@@ -275,15 +336,21 @@ class FederationHandler(BaseHTTPRequestHandler):
     pulse_ws_hub = None
     sovereign_api = None
     treaty_api = None
+    mail_api = None
 
     def log_message(self, fmt: str, *args) -> None:  # noqa: A003
         if self.log:
             self.log.info(fmt % args, extra={"event": "http", "path": self.path})
 
-    def _send(self, code: int, payload: dict[str, Any]) -> None:
-        data = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+    def _send_raw(self, code: int, payload: bytes | dict[str, Any], content_type: str = "application/json; charset=utf-8") -> None:
+        if isinstance(payload, (bytes, bytearray)):
+            data = bytes(payload)
+            ctype = content_type
+        else:
+            data = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+            ctype = "application/json; charset=utf-8"
         self.send_response(code)
-        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(data)))
         self.send_header("X-Veltrix-Federation-Phase", str(__phase__))
         self.send_header("Access-Control-Allow-Origin", "http://127.0.0.1")
@@ -291,6 +358,9 @@ class FederationHandler(BaseHTTPRequestHandler):
         self.send_header("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
         self.end_headers()
         self.wfile.write(data)
+
+    def _send(self, code: int, payload: dict[str, Any]) -> None:
+        self._send_raw(code, payload)
 
     def _read_body(self) -> bytes:
         length = int(self.headers.get("Content-Length") or 0)
@@ -363,6 +433,15 @@ class FederationHandler(BaseHTTPRequestHandler):
             )
             self._send(code, payload)
             return
+        if path == "/federation/v1/mail-directory":
+            if self.mail_api is None:
+                raise RuntimeError("mail_api not initialized")
+            from urllib.parse import parse_qs
+
+            qs = {k: v[0] for k, v in parse_qs(parsed.query).items()}
+            res = self.mail_api.engine.public_directory_lookup(qs.get("q") or qs.get("email") or "")
+            self._send(200, res)
+            return
         if path.startswith("/v1/treaty") or path.startswith("/federation/v1"):
             if self.treaty_api is None:
                 raise RuntimeError("treaty_api not initialized")
@@ -370,6 +449,14 @@ class FederationHandler(BaseHTTPRequestHandler):
                 "GET", path, dict(self.headers), b"", parsed.query
             )
             self._send(code, payload)
+            return
+        if path.startswith("/v1/mail") or path == "/.well-known/jmap":
+            if self.mail_api is None:
+                raise RuntimeError("mail_api not initialized")
+            code, payload, ctype = self.mail_api.handle(
+                "GET", path, dict(self.headers), b"", parsed.query
+            )
+            self._send_raw(code, payload, ctype)
             return
         if path.startswith("/admin"):
             self._serve_admin(path)
@@ -400,10 +487,19 @@ class FederationHandler(BaseHTTPRequestHandler):
             or path.startswith("/v1/sovereign")
             or path.startswith("/v1/treaty")
             or path.startswith("/federation/v1")
+            or path.startswith("/v1/mail")
         ):
             self._send(404, {"ok": False, "error": "not_found", "path": path})
             return
         body = self._read_body()
+        if path.startswith("/v1/mail"):
+            if self.mail_api is None:
+                raise RuntimeError("mail_api not initialized")
+            code, payload, ctype = self.mail_api.handle(
+                method, path, dict(self.headers), body, parsed.query
+            )
+            self._send_raw(code, payload, ctype)
+            return
         if path.startswith("/v1/identity"):
             if self.identity_api is None:
                 raise RuntimeError("identity_api not initialized")
@@ -496,12 +592,15 @@ def create_server(cfg: dict[str, Any] | None = None) -> ThreadingHTTPServer:
         pulse_ws_hub,
         sovereign_api,
         treaty_api,
+        mail_api,
+        mail_engine,
         db_path,
         identity_db_path,
         vault_db_path,
         pulse_db_path,
         sovereign_db_path,
         treaty_db_path,
+        mail_db_path,
     ) = _build_genesis(cfg)
     class _NodeHandler(FederationHandler):
         pass
@@ -515,7 +614,39 @@ def create_server(cfg: dict[str, Any] | None = None) -> ThreadingHTTPServer:
     _NodeHandler.pulse_ws_hub = pulse_ws_hub
     _NodeHandler.sovereign_api = sovereign_api
     _NodeHandler.treaty_api = treaty_api
+    _NodeHandler.mail_api = mail_api
     httpd = ThreadingHTTPServer((host, port), _NodeHandler)
+    httpd.mail_engine = mail_engine  # type: ignore[attr-defined]
+    httpd.smtp_server = None  # type: ignore[attr-defined]
+    httpd.imap_server = None  # type: ignore[attr-defined]
+
+    mcfg = cfg.get("mail") or {}
+    cleanup_hooks: list[Any] = []
+    if mcfg.get("enable_servers"):
+        from veltrix_mail.imap_server import ManagedImapServer
+        from veltrix_mail.smtp_server import ManagedSmtpServer
+
+        smtp_srv = ManagedSmtpServer(
+            mail_engine,
+            host=host,
+            port=int(mcfg.get("smtp_port") or 0),
+            submission_mode=bool(mcfg.get("smtp_submission_mode", False)),
+            auth_require_tls=bool(mcfg.get("smtp_auth_require_tls", True)),
+        )
+        imap_srv = ManagedImapServer(
+            mail_engine,
+            host=host,
+            port=int(mcfg.get("imap_port") or 0),
+            implicit_tls=bool(mcfg.get("imap_implicit_tls", False)),
+            require_tls_for_auth=bool(mcfg.get("imap_require_tls_for_auth", True)),
+        )
+        smtp_srv.start()
+        imap_srv.start()
+        mail_engine.start_worker()
+        httpd.smtp_server = smtp_srv  # type: ignore[attr-defined]
+        httpd.imap_server = imap_srv  # type: ignore[attr-defined]
+        cleanup_hooks.extend([mail_engine.stop_worker, smtp_srv.stop, imap_srv.stop])
+
     edge_srv = None
     edge_port = server_cfg.get("edge_http_port") or os.environ.get("VF_EDGE_HTTP_PORT")
     if edge_port and host in ("127.0.0.1", "localhost"):
@@ -523,14 +654,18 @@ def create_server(cfg: dict[str, Any] | None = None) -> ThreadingHTTPServer:
 
         edge_srv = ThreadingHTTPServer(("127.0.0.1", int(edge_port)), _NodeHandler)
         threading.Thread(target=edge_srv.serve_forever, daemon=True).start()
+        cleanup_hooks.append(edge_srv.shutdown)
+        cleanup_hooks.append(edge_srv.server_close)
+
+    if cleanup_hooks:
         orig_close = httpd.server_close
 
         def _close_all() -> None:
-            try:
-                edge_srv.shutdown()
-                edge_srv.server_close()
-            except Exception:
-                pass
+            for fn in cleanup_hooks:
+                try:
+                    fn()
+                except Exception:
+                    pass
             orig_close()
 
         httpd.server_close = _close_all  # type: ignore[method-assign]
@@ -555,7 +690,7 @@ def create_server(cfg: dict[str, Any] | None = None) -> ThreadingHTTPServer:
         extra={
             "event": "listen",
             "path": f"{scheme}://{host}:{port}",
-            "msg_detail": f"tls={scheme == 'https'} genesis={db_path} identity={identity_db_path} vault={vault_db_path} pulse={pulse_db_path} sovereign={sovereign_db_path} treaty={treaty_db_path} ws=/v1/pulse/ws",
+            "msg_detail": f"tls={scheme == 'https'} genesis={db_path} identity={identity_db_path} vault={vault_db_path} pulse={pulse_db_path} sovereign={sovereign_db_path} treaty={treaty_db_path} mail={mail_db_path} ws=/v1/pulse/ws",
         },
     )
     return httpd

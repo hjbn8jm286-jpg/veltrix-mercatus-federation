@@ -51,6 +51,7 @@ class TreatyEngine:
         )
         self._priv: str | None = None
         self._pub: str | None = None
+        self.mail_ingress_hook = None
 
     # ----- local node -----
     def bootstrap_node(
@@ -566,6 +567,15 @@ class TreatyEngine:
                 out["status"] = "remote_delivered"
             except Exception as e:
                 out["pulse_error"] = str(e)
+        if (
+            self.mail_ingress_hook is not None
+            and not out.get("duplicate")
+            and envelope.get("message_type") == "vmail.hpke.v1"
+        ):
+            try:
+                self.mail_ingress_hook(envelope)
+            except Exception as e:
+                out["mail_error"] = str(e)
         self.audit.append(
             actor_identity_id=envelope.get("sender_identity_id") or "remote",
             domain_id=local["domain_id"],

@@ -99,5 +99,10 @@ def load_config(path: str | Path | None = None) -> dict[str, Any]:
 
 
 def config_digest(data: dict[str, Any]) -> str:
-    blob = json.dumps(data, sort_keys=True, ensure_ascii=False).encode("utf-8")
+    blob = json.dumps(
+        data,
+        sort_keys=True,
+        ensure_ascii=False,
+        default=lambda o: f"<{type(o).__name__}>",
+    ).encode("utf-8")
     return hashlib.sha256(blob).hexdigest()[:16]
