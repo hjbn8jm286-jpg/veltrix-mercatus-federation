@@ -37,12 +37,16 @@ from veltrix_federation_core.server import create_server
 from veltrix_vault.sidecar_client import EndpointSidecar
 
 SIDECAR_BIN = ROOT / "vault-sidecar" / "target" / "release" / "vault-sidecar"
-VOS_HPKE_BIN = Path(
-    os.environ.get(
-        "VOS_HPKE_INTEROP_BIN",
-        "/Users/dangzihao/Veltrix-Phase61/Veltrix-Native-phase61/target/release/examples/hpke_interop",
+_DEFAULT_HPKE = (
+    ROOT.parent / "Veltrix-Native" / "target" / "release" / "examples" / "hpke_interop"
+    if (ROOT.parent / "Veltrix-Native" / "target" / "release" / "examples" / "hpke_interop").exists()
+    else (
+        ROOT.parent / "Veltrix-Native" / "target" / "aarch64-apple-darwin" / "release" / "examples" / "hpke_interop"
+        if (ROOT.parent / "Veltrix-Native" / "target" / "aarch64-apple-darwin" / "release" / "examples" / "hpke_interop").exists()
+        else Path("/Users/dangzihao/Veltrix-Phase61/Veltrix-Native-phase61/target/release/examples/hpke_interop")
     )
 )
+VOS_HPKE_BIN = Path(os.environ.get("VOS_HPKE_INTEROP_BIN", str(_DEFAULT_HPKE)))
 
 
 def _free_port() -> int:
@@ -52,17 +56,27 @@ def _free_port() -> int:
 
 
 def _gen_tls_certs(out_dir: Path) -> tuple[Path, Path, Path]:
-    """Generate a test CA + localhost server cert (ECDSA P-256, works on OpenSSL 3+ TLS 1.3 and LibreSSL TLS 1.2)."""
+    """Generate a RFC 5280 strict-compliant test CA + localhost server cert (ECDSA P-256, TLS 1.3 compatible)."""
     ca_key = out_dir / "ca.key.pem"
     ca_crt = out_dir / "ca.crt.pem"
+    ca_ext = out_dir / "ca_ext.cnf"
     srv_key = out_dir / "srv.key.pem"
     srv_csr = out_dir / "srv.csr.pem"
     srv_crt = out_dir / "srv.crt.pem"
     ext = out_dir / "ext.cnf"
+    ca_ext.write_text(
+        "[v3_ca]\n"
+        "basicConstraints=critical,CA:TRUE\n"
+        "keyUsage=critical,keyCertSign,cRLSign\n"
+        "subjectKeyIdentifier=hash\n",
+        encoding="utf-8",
+    )
     ext.write_text(
-        "basicConstraints=CA:FALSE\n"
-        "keyUsage=digitalSignature,keyEncipherment\n"
+        "basicConstraints=critical,CA:FALSE\n"
+        "keyUsage=critical,digitalSignature,keyEncipherment\n"
         "extendedKeyUsage=serverAuth\n"
+        "subjectKeyIdentifier=hash\n"
+        "authorityKeyIdentifier=keyid,issuer\n"
         "subjectAltName=DNS:localhost,IP:127.0.0.1\n",
         encoding="utf-8",
     )
@@ -84,6 +98,10 @@ def _gen_tls_certs(out_dir: Path) -> tuple[Path, Path, Path]:
             "7",
             "-subj",
             "/CN=Veltrix Phase61 Test CA",
+            "-config",
+            str(ca_ext),
+            "-extensions",
+            "v3_ca",
             "-out",
             str(ca_crt),
         ],

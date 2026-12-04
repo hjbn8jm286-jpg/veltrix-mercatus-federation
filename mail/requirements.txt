@@ -1,0 +1,11 @@
+# Mature, permissive open-source mail dependencies for V-Mail Global Mail (Phase 7)
+aiosmtpd==1.4.6
+authres==1.2.0
+cryptography>=44.0.0
+dkimpy==1.1.8
+dnspython>=2.7.0
+nats-py>=2.9.0
+PyNaCl>=1.5.0
+pyspf==2.0.14
+requests>=2.32.0
+wsproto>=1.2.0

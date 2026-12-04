@@ -43,12 +43,16 @@ from veltrix_vault.sidecar_client import EndpointSidecar, SidecarError
 from veltrix_vault.store import Store as VaultStore
 
 SIDECAR_BIN = ROOT / "vault-sidecar" / "target" / "release" / "vault-sidecar"
-VOS_HPKE_BIN = Path(
-    os.environ.get(
-        "VOS_HPKE_INTEROP_BIN",
-        "/Users/dangzihao/Veltrix-Phase61/Veltrix-Native-phase61/target/release/examples/hpke_interop",
+_DEFAULT_HPKE = (
+    ROOT.parent / "Veltrix-Native" / "target" / "release" / "examples" / "hpke_interop"
+    if (ROOT.parent / "Veltrix-Native" / "target" / "release" / "examples" / "hpke_interop").exists()
+    else (
+        ROOT.parent / "Veltrix-Native" / "target" / "aarch64-apple-darwin" / "release" / "examples" / "hpke_interop"
+        if (ROOT.parent / "Veltrix-Native" / "target" / "aarch64-apple-darwin" / "release" / "examples" / "hpke_interop").exists()
+        else Path("/Users/dangzihao/Veltrix-Phase61/Veltrix-Native-phase61/target/release/examples/hpke_interop")
     )
 )
+VOS_HPKE_BIN = Path(os.environ.get("VOS_HPKE_INTEROP_BIN", str(_DEFAULT_HPKE)))
 
 VF_VAULT_INFO = b"vf-vault/0.1"
 
