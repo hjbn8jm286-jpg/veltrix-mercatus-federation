@@ -1,0 +1,160 @@
+nats: encountered error
+Traceback (most recent call last):
+  File "/Users/dangzihao/Library/Python/3.9/lib/python/site-packages/nats/aio/client.py", line 1608, in _select_next_server
+    await self._connect_to_server(s)
+  File "/Users/dangzihao/Library/Python/3.9/lib/python/site-packages/nats/aio/client.py", line 1577, in _connect_to_server
+    await self._transport.connect(
+  File "/Users/dangzihao/Library/Python/3.9/lib/python/site-packages/nats/aio/transport.py", line 117, in connect
+    r, w = await asyncio.wait_for(
+  File "/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/asyncio/tasks.py", line 481, in wait_for
+    return fut.result()
+  File "/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/asyncio/streams.py", line 52, in open_connection
+    transport, _ = await loop.create_connection(
+  File "/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/asyncio/base_events.py", line 1056, in create_connection
+    raise exceptions[0]
+  File "/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/asyncio/base_events.py", line 1041, in create_connection
+    sock = await self._connect_sock(
+  File "/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/asyncio/base_events.py", line 955, in _connect_sock
+    await self.sock_connect(sock, address)
+  File "/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/asyncio/selector_events.py", line 502, in sock_connect
+    return await fut
+  File "/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/asyncio/selector_events.py", line 537, in _sock_connect_cb
+    raise OSError(err, f'Connect call failed {address}')
+ConnectionRefusedError: [Errno 61] Connect call failed ('127.0.0.1', 4222)
+nats: encountered error
+Traceback (most recent call last):
+  File "/Users/dangzihao/Library/Python/3.9/lib/python/site-packages/nats/aio/client.py", line 1608, in _select_next_server
+    await self._connect_to_server(s)
+  File "/Users/dangzihao/Library/Python/3.9/lib/python/site-packages/nats/aio/client.py", line 1577, in _connect_to_server
+    await self._transport.connect(
+  File "/Users/dangzihao/Library/Python/3.9/lib/python/site-packages/nats/aio/transport.py", line 117, in connect
+    r, w = await asyncio.wait_for(
+  File "/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/asyncio/tasks.py", line 481, in wait_for
+    return fut.result()
+  File "/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/asyncio/streams.py", line 52, in open_connection
+    transport, _ = await loop.create_connection(
+  File "/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/asyncio/base_events.py", line 1056, in create_connection
+    raise exceptions[0]
+  File "/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/asyncio/base_events.py", line 1041, in create_connection
+    sock = await self._connect_sock(
+  File "/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/asyncio/base_events.py", line 955, in _connect_sock
+    await self.sock_connect(sock, address)
+  File "/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/asyncio/selector_events.py", line 502, in sock_connect
+    return await fut
+  File "/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/asyncio/selector_events.py", line 537, in _sock_connect_cb
+    raise OSError(err, f'Connect call failed {address}')
+ConnectionRefusedError: [Errno 61] Connect call failed ('127.0.0.1', 4222)
+nats: encountered error
+Traceback (most recent call last):
+  File "/Users/dangzihao/Library/Python/3.9/lib/python/site-packages/nats/aio/client.py", line 1608, in _select_next_server
+    await self._connect_to_server(s)
+  File "/Users/dangzihao/Library/Python/3.9/lib/python/site-packages/nats/aio/client.py", line 1577, in _connect_to_server
+    await self._transport.connect(
+  File "/Users/dangzihao/Library/Python/3.9/lib/python/site-packages/nats/aio/transport.py", line 117, in connect
+    r, w = await asyncio.wait_for(
+  File "/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/asyncio/tasks.py", line 481, in wait_for
+    return fut.result()
+  File "/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/asyncio/streams.py", line 52, in open_connection
+    transport, _ = await loop.create_connection(
+  File "/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/asyncio/base_events.py", line 1056, in create_connection
+    raise exceptions[0]
+  File "/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/asyncio/base_events.py", line 1041, in create_connection
+    sock = await self._connect_sock(
+  File "/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/asyncio/base_events.py", line 955, in _connect_sock
+    await self.sock_connect(sock, address)
+  File "/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/asyncio/selector_events.py", line 502, in sock_connect
+    return await fut
+  File "/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/asyncio/selector_events.py", line 537, in _sock_connect_cb
+    raise OSError(err, f'Connect call failed {address}')
+ConnectionRefusedError: [Errno 61] Connect call failed ('127.0.0.1', 4222)
+nats: encountered error
+Traceback (most recent call last):
+  File "/Users/dangzihao/Library/Python/3.9/lib/python/site-packages/nats/aio/client.py", line 1608, in _select_next_server
+    await self._connect_to_server(s)
+  File "/Users/dangzihao/Library/Python/3.9/lib/python/site-packages/nats/aio/client.py", line 1577, in _connect_to_server
+    await self._transport.connect(
+  File "/Users/dangzihao/Library/Python/3.9/lib/python/site-packages/nats/aio/transport.py", line 117, in connect
+    r, w = await asyncio.wait_for(
+  File "/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/asyncio/tasks.py", line 481, in wait_for
+    return fut.result()
+  File "/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/asyncio/streams.py", line 52, in open_connection
+    transport, _ = await loop.create_connection(
+  File "/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/asyncio/base_events.py", line 1056, in create_connection
+    raise exceptions[0]
+  File "/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/asyncio/base_events.py", line 1041, in create_connection
+    sock = await self._connect_sock(
+  File "/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/asyncio/base_events.py", line 955, in _connect_sock
+    await self.sock_connect(sock, address)
+  File "/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/asyncio/selector_events.py", line 502, in sock_connect
+    return await fut
+  File "/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/asyncio/selector_events.py", line 537, in _sock_connect_cb
+    raise OSError(err, f'Connect call failed {address}')
+ConnectionRefusedError: [Errno 61] Connect call failed ('127.0.0.1', 4222)
+nats: encountered error
+Traceback (most recent call last):
+  File "/Users/dangzihao/Library/Python/3.9/lib/python/site-packages/nats/aio/client.py", line 1608, in _select_next_server
+    await self._connect_to_server(s)
+  File "/Users/dangzihao/Library/Python/3.9/lib/python/site-packages/nats/aio/client.py", line 1577, in _connect_to_server
+    await self._transport.connect(
+  File "/Users/dangzihao/Library/Python/3.9/lib/python/site-packages/nats/aio/transport.py", line 117, in connect
+    r, w = await asyncio.wait_for(
+  File "/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/asyncio/tasks.py", line 481, in wait_for
+    return fut.result()
+  File "/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/asyncio/streams.py", line 52, in open_connection
+    transport, _ = await loop.create_connection(
+  File "/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/asyncio/base_events.py", line 1056, in create_connection
+    raise exceptions[0]
+  File "/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/asyncio/base_events.py", line 1041, in create_connection
+    sock = await self._connect_sock(
+  File "/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/asyncio/base_events.py", line 955, in _connect_sock
+    await self.sock_connect(sock, address)
+  File "/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/asyncio/selector_events.py", line 502, in sock_connect
+    return await fut
+  File "/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/asyncio/selector_events.py", line 537, in _sock_connect_cb
+    raise OSError(err, f'Connect call failed {address}')
+ConnectionRefusedError: [Errno 61] Connect call failed ('127.0.0.1', 4222)
+nats: encountered error
+Traceback (most recent call last):
+  File "/Users/dangzihao/Library/Python/3.9/lib/python/site-packages/nats/aio/client.py", line 1608, in _select_next_server
+    await self._connect_to_server(s)
+  File "/Users/dangzihao/Library/Python/3.9/lib/python/site-packages/nats/aio/client.py", line 1577, in _connect_to_server
+    await self._transport.connect(
+  File "/Users/dangzihao/Library/Python/3.9/lib/python/site-packages/nats/aio/transport.py", line 117, in connect
+    r, w = await asyncio.wait_for(
+  File "/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/asyncio/tasks.py", line 481, in wait_for
+    return fut.result()
+  File "/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/asyncio/streams.py", line 52, in open_connection
+    transport, _ = await loop.create_connection(
+  File "/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/asyncio/base_events.py", line 1056, in create_connection
+    raise exceptions[0]
+  File "/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/asyncio/base_events.py", line 1041, in create_connection
+    sock = await self._connect_sock(
+  File "/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/asyncio/base_events.py", line 955, in _connect_sock
+    await self.sock_connect(sock, address)
+  File "/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/asyncio/selector_events.py", line 502, in sock_connect
+    return await fut
+  File "/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/asyncio/selector_events.py", line 537, in _sock_connect_cb
+    raise OSError(err, f'Connect call failed {address}')
+ConnectionRefusedError: [Errno 61] Connect call failed ('127.0.0.1', 4222)
+Traceback (most recent call last):
+  File "/Users/dangzihao/Documents/ChatGPT/veltrix-federation/scripts/pulse_stress.py", line 145, in <module>
+    raise SystemExit(main())
+  File "/Users/dangzihao/Documents/ChatGPT/veltrix-federation/scripts/pulse_stress.py", line 108, in main
+    broker.start()
+  File "/Users/dangzihao/Documents/ChatGPT/veltrix-federation/pulse/veltrix_pulse/broker.py", line 42, in start
+    fut.result(timeout=15)
+  File "/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/concurrent/futures/_base.py", line 445, in result
+    return self.__get_result()
+  File "/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/concurrent/futures/_base.py", line 390, in __get_result
+    raise self._exception
+  File "/Users/dangzihao/Documents/ChatGPT/veltrix-federation/pulse/veltrix_pulse/broker.py", line 49, in _connect
+    self._nc = await nats.connect(
+  File "/Users/dangzihao/Library/Python/3.9/lib/python/site-packages/nats/__init__.py", line 46, in connect
+    await nc.connect(servers, **options)
+  File "/Users/dangzihao/Library/Python/3.9/lib/python/site-packages/nats/aio/client.py", line 647, in connect
+    raise e
+  File "/Users/dangzihao/Library/Python/3.9/lib/python/site-packages/nats/aio/client.py", line 637, in connect
+    await self._select_next_server()
+  File "/Users/dangzihao/Library/Python/3.9/lib/python/site-packages/nats/aio/client.py", line 1592, in _select_next_server
+    raise errors.NoServersError
+nats.errors.NoServersError: nats: no servers available for connection

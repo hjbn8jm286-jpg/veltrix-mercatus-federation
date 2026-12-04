@@ -1,0 +1,11 @@
+{
+  "ok": false,
+  "error": "forbidden",
+  "message": "missing permission",
+  "details": {
+    "permission": "domain.create",
+    "domain_id": "a983b3cd-c4fd-462b-9291-db439a2fbca6",
+    "principal": "prin-delegate-a1"
+  },
+  "_http_status": 403
+}

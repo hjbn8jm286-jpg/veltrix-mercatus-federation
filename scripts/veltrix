@@ -1,0 +1,1008 @@
+#!/usr/bin/env python3
+"""Veltrix Federation CLI — Genesis + Identity commands (calls real HTTP API)."""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import sys
+import urllib.error
+import urllib.request
+from pathlib import Path
+from typing import Any
+
+DEFAULT_BASE = os.environ.get("VF_BASE", "http://127.0.0.1:8787")
+DEFAULT_TOKEN = os.environ.get("VF_TOKEN", "dev-operator-a-token")
+
+
+def api(
+    method: str,
+    path: str,
+    body: dict | None = None,
+    *,
+    token: str = DEFAULT_TOKEN,
+    base: str = DEFAULT_BASE,
+) -> dict[str, Any]:
+    data = None if body is None else json.dumps(body).encode("utf-8")
+    req = urllib.request.Request(
+        base.rstrip("/") + path,
+        data=data,
+        method=method,
+        headers={
+            "Authorization": f"Bearer {token}",
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+        },
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=60) as resp:
+            return json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as e:
+        raw = e.read().decode("utf-8", errors="replace")
+        try:
+            payload = json.loads(raw)
+        except Exception:
+            payload = {"ok": False, "error": "http_error", "message": raw}
+        payload["_http_status"] = e.code
+        return payload
+
+
+def out(obj: Any) -> None:
+    print(json.dumps(obj, ensure_ascii=False, indent=2))
+
+
+def _local_identity_engine():
+    root = Path(__file__).resolve().parents[1]
+    sys.path.insert(0, str(root / "core"))
+    sys.path.insert(0, str(root / "genesis"))
+    sys.path.insert(0, str(root / "identity"))
+    from veltrix_federation_core.config import load_config
+    from veltrix_genesis.engine import GenesisEngine
+    from veltrix_genesis.store import Store as GenesisStore
+    from veltrix_identity.engine import IdentityEngine
+    from veltrix_identity.store import Store as IdentityStore
+
+    cfg = load_config()
+    gcfg = cfg.get("genesis") or {}
+    data_dir = Path(gcfg.get("data_dir") or "data")
+    if not data_dir.is_absolute():
+        data_dir = root / data_dir
+    genesis_engine = GenesisEngine(GenesisStore(data_dir / (gcfg.get("db_filename") or "genesis.sqlite3")))
+    ident_store = IdentityStore(data_dir / (gcfg.get("identity_db_filename") or "identity.sqlite3"))
+    return IdentityEngine(ident_store, key_dir=data_dir / (gcfg.get("identity_key_dir") or "identity-keys"), genesis_engine=genesis_engine)
+
+
+def main(argv: list[str] | None = None) -> int:
+    p = argparse.ArgumentParser(prog="veltrix", description="Veltrix Federation CLI")
+    p.add_argument("--base", default=DEFAULT_BASE)
+    p.add_argument("--token", default=DEFAULT_TOKEN)
+    sub = p.add_subparsers(dest="cmd", required=True)
+
+    g = sub.add_parser("genesis")
+    g_sub = g.add_subparsers(dest="gcmd", required=True)
+
+    i = sub.add_parser("identity")
+    i_sub = i.add_subparsers(dest="icmd", required=True)
+    v = sub.add_parser("vault")
+    v_sub = v.add_subparsers(dest="vcmd", required=True)
+
+    pu = sub.add_parser("pulse")
+    pu_sub = pu.add_subparsers(dest="pcmd", required=True)
+    pu_sub.add_parser("status")
+    pu_sub.add_parser("metrics")
+    pu_sub.add_parser("audit")
+    pconn = pu_sub.add_parser("connect")
+    pconn.add_argument("--domain-id", required=True)
+    pconn.add_argument("--node-id")
+    psend = pu_sub.add_parser("send")
+    psend.add_argument("--domain-id", required=True)
+    psend.add_argument("--to", required=True, dest="recipient")
+    psend.add_argument("--ciphertext", required=True, help="opaque ciphertext (hex or token); never plaintext secrets")
+    psend.add_argument("--channel", default="reliable", choices=["fast", "reliable", "group", "command", "stream", "event"])
+    psend.add_argument("--type", default="vcp.message", dest="message_type")
+    psend.add_argument("--group-id")
+    psend.add_argument("--encryption-meta", default="{}", help="JSON encryption_metadata")
+    prec = pu_sub.add_parser("receive")
+    prec.add_argument("--limit", type=int, default=50)
+    psub = pu_sub.add_parser("subscribe")
+    psub.add_argument("--domain-id", required=True)
+    psub.add_argument("--pattern", required=True)
+    psub.add_argument("--channel", default="reliable")
+    ppub = pu_sub.add_parser("publish")
+    ppub.add_argument("--envelope", required=True, help="JSON Pulse envelope with ciphertext")
+    ppres = pu_sub.add_parser("presence")
+    ppres.add_argument("--domain-id", required=True)
+    pq = pu_sub.add_parser("queue")
+    pq_sub = pq.add_subparsers(dest="pqcmd", required=True)
+    pq_sub.add_parser("inspect")
+    pm = pu_sub.add_parser("message")
+    pm_sub = pm.add_subparsers(dest="pmcmd", required=True)
+    pmi = pm_sub.add_parser("inspect")
+    pmi.add_argument("message_id")
+    pstream = pu_sub.add_parser("stream")
+    pstream.add_argument("--domain-id", required=True)
+    pstream.add_argument("--stream-id", required=True)
+    pstream.add_argument("--ciphertext", required=True)
+    pbench = pu_sub.add_parser("benchmark")
+    pbench.add_argument("--n", type=int, default=100)
+    pbench.add_argument("--size", type=int, default=1024)
+    pbench.add_argument("--domain-id", default="dom-bench")
+    pbench.add_argument("--to", default="id-bench-recv")
+    pbench.add_argument("--channel", default="fast", choices=["fast", "reliable"])
+
+    vk = v_sub.add_parser("key")
+    vk_sub = vk.add_subparsers(dest="vkcmd", required=True)
+    vkg = vk_sub.add_parser("generate")
+    vkg.add_argument("--owner-identity-id")
+    vkg.add_argument("--domain-id")
+    vkg.add_argument("--group-id")
+    vkg.add_argument("--type", required=True)
+    vkg.add_argument("--algorithm", required=True)
+    vkg.add_argument("--purpose", required=True)
+    vkg.add_argument("--public-key")
+    vkg.add_argument("--storage-ref", required=True)
+    vkg.add_argument("--trust-binding", default="{}", help="JSON object")
+    vkl = vk_sub.add_parser("list")
+    vki = vk_sub.add_parser("inspect")
+    vki.add_argument("key_id")
+    vkr = vk_sub.add_parser("rotate")
+    vkr.add_argument("key_id")
+    vkr.add_argument("--public-key")
+    vkrev = vk_sub.add_parser("revoke")
+    vkrev.add_argument("key_id")
+
+    vd = v_sub.add_parser("domain")
+    vd_sub = vd.add_subparsers(dest="vdcmd", required=True)
+    vdb = vd_sub.add_parser("bootstrap")
+    vdb.add_argument("domain_id")
+    vdb.add_argument("--governance-mode", default="sovereign")
+    vdb.add_argument("--encryption-suite", default="HPKE_X25519_HKDF_SHA256_CHACHA20POLY1305")
+    vdi = vd_sub.add_parser("inspect")
+    vdi.add_argument("domain_id")
+    vdp = vd_sub.add_parser("policy")
+    vdp.add_argument("domain_id")
+    vdp.add_argument("--governance-mode")
+    vdp.add_argument("--ipc-policy")
+    vdp.add_argument("--trust-policy")
+    vdp.add_argument("--recovery-policy")
+
+    va = v_sub.add_parser("audit")
+    va.add_argument("--domain-id")
+    ve = v_sub.add_parser("envelope")
+    ve_sub = ve.add_subparsers(dest="vecmd", required=True)
+    ves = ve_sub.add_parser("store")
+    ves.add_argument("--envelope", required=True, help="JSON ciphertext envelope")
+    vei = ve_sub.add_parser("inspect")
+    vei.add_argument("envelope_id")
+    ved = ve_sub.add_parser("server-decrypt")
+    ved.add_argument("envelope_id")
+    vpk = v_sub.add_parser("public-keys")
+    vpk.add_argument("identity_id")
+    vs = v_sub.add_parser("security")
+    vhsm = v_sub.add_parser("hsm")
+    vhsm_sub = vhsm.add_subparsers(dest="vhsmcmd", required=True)
+    vhsm_sub.add_parser("status")
+    vaud = v_sub.add_parser("attest")
+    vaud.add_argument("--auditor-org", required=True)
+    vaud.add_argument("--report-sha256", required=True)
+    vaud.add_argument("--report-uri")
+    vr = v_sub.add_parser("recovery")
+    vr_sub = vr.add_subparsers(dest="vrcmd", required=True)
+    vre = vr_sub.add_parser("export-public")
+    vre.add_argument("domain_id")
+    vg = v_sub.add_parser("group")
+    vg_sub = vg.add_subparsers(dest="vgcmd", required=True)
+    vgu = vg_sub.add_parser("upsert")
+    vgu.add_argument("group_id")
+    vgu.add_argument("--domain-id", required=True)
+    vgu.add_argument("--epoch", type=int, default=0)
+    vgu.add_argument("--members", default="[]")
+    vgi = vg_sub.add_parser("inspect")
+    vgi.add_argument("group_id")
+    vge = vg_sub.add_parser("envelopes")
+    vge.add_argument("group_id")
+    ic = i_sub.add_parser("create")
+    ic.add_argument("--type", required=True, choices=["HUMAN", "AGENT", "DEVICE", "ORGANIZATION", "SERVICE"])
+    ic.add_argument("--name", required=True)
+    ic.add_argument("--controller-id")
+    ic.add_argument("--alias-type")
+    ic.add_argument("--alias-value")
+    ic.add_argument("--metadata", help="JSON object for AGENT/DEVICE metadata")
+    imeta = i_sub.add_parser("metadata")
+    imeta.add_argument("identity_id")
+    imeta.add_argument("--metadata", required=True, help="JSON object")
+    ileg = i_sub.add_parser("legacy")
+    ileg_sub = ileg.add_subparsers(dest="ilcmd", required=True)
+    ileg_m = ileg_sub.add_parser("migrate")
+    ileg_m.add_argument("--principal-id", required=True)
+    ileg_m.add_argument("--name", required=True)
+    ileg_m.add_argument("--type", default="HUMAN", choices=["HUMAN", "AGENT", "DEVICE", "ORGANIZATION", "SERVICE"])
+    ileg_m.add_argument("--controller-id")
+    ileg_m.add_argument("--metadata", help="JSON object")
+    ileg_m.add_argument("--note")
+    ileg_m.add_argument("--source", default="phase1-dev-bearer")
+    ileg_sub.add_parser("links")
+    ileg_r = ileg_sub.add_parser("remap-genesis")
+    ileg_r.add_argument("identity_id")
+    ii = i_sub.add_parser("inspect")
+    ii.add_argument("identity_id")
+    i_sub.add_parser("list")
+    iv = i_sub.add_parser("verify")
+    iv.add_argument("identity_id")
+    iv.add_argument("--key-id", required=True)
+    ik = i_sub.add_parser("key")
+    ik_sub = ik.add_subparsers(dest="ikcmd", required=True)
+    ikr = ik_sub.add_parser("rotate")
+    ikr.add_argument("identity_id")
+    ikv = ik_sub.add_parser("revoke")
+    ikv.add_argument("identity_id")
+    ikv.add_argument("--key-id", required=True)
+    for name in ("suspend", "reactivate", "revoke"):
+        x = i_sub.add_parser(name)
+        x.add_argument("identity_id")
+    dj = i_sub.add_parser("domain")
+    dj_sub = dj.add_subparsers(dest="idcmd", required=True)
+    join = dj_sub.add_parser("join")
+    join.add_argument("identity_id")
+    join.add_argument("--domain-id", required=True)
+    join.add_argument("--role", default="member")
+    join.add_argument("--permissions", default="")
+    leave = dj_sub.add_parser("leave")
+    leave.add_argument("identity_id")
+    leave.add_argument("--membership-id")
+    leave.add_argument("--domain-id")
+    mig = i_sub.add_parser("migration")
+    mig_sub = mig.add_subparsers(dest="imcmd", required=True)
+    mp2 = mig_sub.add_parser("plan")
+    mp2.add_argument("identity_id")
+    mp2.add_argument("--target-domain-id")
+    me2 = mig_sub.add_parser("execute")
+    me2.add_argument("identity_id")
+    me2.add_argument("--target-domain-id")
+    me2.add_argument("--source-membership-id")
+    me2.add_argument("--retain-source", action="store_true")
+    cred = i_sub.add_parser("credential")
+    cred_sub = cred.add_subparsers(dest="iccred", required=True)
+    ci = cred_sub.add_parser("issue")
+    ci.add_argument("--issuer-id", required=True)
+    ci.add_argument("--subject-id", required=True)
+    ci.add_argument("--type", required=True)
+    ci.add_argument("--claims", required=True, help="JSON object")
+    ci.add_argument("--audience")
+    ci.add_argument("--expires-at")
+    cv2 = cred_sub.add_parser("verify")
+    cv2.add_argument("--credential-id", required=True)
+    cr = cred_sub.add_parser("revoke")
+    cr.add_argument("--credential-id", required=True)
+    ia = i_sub.add_parser("audit")
+    ia.add_argument("identity_id")
+
+    r = g_sub.add_parser("root")
+    r_sub = r.add_subparsers(dest="rcmd", required=True)
+    rc = r_sub.add_parser("create")
+    rc.add_argument("--label", required=True)
+    rc.add_argument("--name", required=True)
+    rc.add_argument("--sovereignty", default="independent")
+    rc.add_argument("--idempotency-key")
+
+    d = g_sub.add_parser("domain")
+    d_sub = d.add_subparsers(dest="dcmd", required=True)
+
+    dc = d_sub.add_parser("create")
+    dc.add_argument("--parent", required=True)
+    dc.add_argument("--label", required=True)
+    dc.add_argument("--name", required=True)
+    dc.add_argument("--sovereignty", default="autonomous")
+
+    d_sub.add_parser("list")
+    di = d_sub.add_parser("inspect")
+    di.add_argument("domain_id")
+    dt = d_sub.add_parser("tree")
+    dt.add_argument("domain_id")
+    dd = d_sub.add_parser("delegate")
+    dd.add_argument("domain_id")
+    dd.add_argument("--grantee", required=True)
+    dd.add_argument("--perms", required=True, help="comma-separated permissions")
+    dd.add_argument("--max-depth", type=int)
+    dd.add_argument("--max-children", type=int)
+    dd.add_argument("--redelegate", action="store_true")
+    drv = d_sub.add_parser("revoke")
+    drv.add_argument("domain_id")
+    drv.add_argument("--delegation-id", required=True)
+    for name in ("suspend", "reactivate", "archive", "export", "fork"):
+        x = d_sub.add_parser(name)
+        x.add_argument("domain_id")
+        if name == "fork":
+            x.add_argument("--label")
+
+    m = g_sub.add_parser("migration")
+    m_sub = m.add_subparsers(dest="mcmd", required=True)
+    mp = m_sub.add_parser("plan")
+    mp.add_argument("domain_id")
+
+    c = g_sub.add_parser("charter")
+    c_sub = c.add_subparsers(dest="ccmd", required=True)
+    cs = c_sub.add_parser("show")
+    cs.add_argument("domain_id")
+    cv = c_sub.add_parser("validate")
+    cv.add_argument("file")
+
+    a = g_sub.add_parser("audit")
+    a.add_argument("domain_id")
+
+
+    sov = sub.add_parser("sovereign", help="Sovereign governance")
+    sov_sub = sov.add_subparsers(dest="scmd", required=True)
+    sov_sub.add_parser("status")
+    cs = sov_sub.add_parser("charter")
+    cs_sub = cs.add_subparsers(dest="sccmd", required=True)
+    cs_show = cs_sub.add_parser("show"); cs_show.add_argument("domain_id")
+    cs_val = cs_sub.add_parser("validate"); cs_val.add_argument("domain_id"); cs_val.add_argument("--file", required=True)
+    cs_prop = cs_sub.add_parser("propose"); cs_prop.add_argument("domain_id"); cs_prop.add_argument("--file", required=True)
+    cs_pub = cs_sub.add_parser("publish"); cs_pub.add_argument("domain_id"); cs_pub.add_argument("--version", type=int)
+    pol = sov_sub.add_parser("policy")
+    pol_sub = pol.add_subparsers(dest="spcmd", required=True)
+    pol_eval = pol_sub.add_parser("evaluate"); pol_eval.add_argument("--file", required=True)
+    pol_sim = pol_sub.add_parser("simulate"); pol_sim.add_argument("--file", required=True)
+    cap = sov_sub.add_parser("capability")
+    cap_sub = cap.add_subparsers(dest="capcmd", required=True)
+    cap_g = cap_sub.add_parser("grant")
+    cap_g.add_argument("--holder", required=True); cap_g.add_argument("--domain", required=True)
+    cap_g.add_argument("--action", required=True); cap_g.add_argument("--delegable", action="store_true")
+    cap_r = cap_sub.add_parser("revoke"); cap_r.add_argument("grant_id")
+    cap_i = cap_sub.add_parser("inspect"); cap_i.add_argument("grant_id")
+    prop = sov_sub.add_parser("proposal")
+    prop_sub = prop.add_subparsers(dest="prcmd", required=True)
+    prop_c = prop_sub.add_parser("create")
+    prop_c.add_argument("--domain", required=True); prop_c.add_argument("--type", required=True)
+    prop_c.add_argument("--title", default="proposal"); prop_c.add_argument("--file")
+    prop_v = prop_sub.add_parser("vote"); prop_v.add_argument("proposal_id"); prop_v.add_argument("--choice", default="aye")
+    prop_i = prop_sub.add_parser("inspect"); prop_i.add_argument("proposal_id")
+    appr = sov_sub.add_parser("approval")
+    appr_sub = appr.add_subparsers(dest="apcmd", required=True)
+    appr_sub.add_parser("list")
+    ap_ok = appr_sub.add_parser("approve"); ap_ok.add_argument("approval_id")
+    ap_no = appr_sub.add_parser("reject"); ap_no.add_argument("approval_id")
+    res = sov_sub.add_parser("resource")
+    res_sub = res.add_subparsers(dest="rscmd", required=True)
+    res_i = res_sub.add_parser("inspect"); res_i.add_argument("domain_id")
+    res_a = res_sub.add_parser("allocate")
+    res_a.add_argument("--domain", required=True); res_a.add_argument("--type", required=True); res_a.add_argument("--hard", type=float, required=True)
+    ag = sov_sub.add_parser("agent")
+    ag_sub = ag.add_subparsers(dest="agcmd", required=True)
+    ag_a = ag_sub.add_parser("authorize")
+    ag_a.add_argument("--agent", required=True); ag_a.add_argument("--domain", required=True); ag_a.add_argument("--file")
+    ag_r = ag_sub.add_parser("revoke"); ag_r.add_argument("mandate_id")
+    em = sov_sub.add_parser("emergency")
+    em_sub = em.add_subparsers(dest="emcmd", required=True)
+    em_on = em_sub.add_parser("activate"); em_on.add_argument("--domain", required=True); em_on.add_argument("--reason", default="cli")
+    em_off = em_sub.add_parser("deactivate"); em_off.add_argument("action_id")
+    ind = sov_sub.add_parser("independence")
+    ind_sub = ind.add_subparsers(dest="incmd", required=True)
+    ind_p = ind_sub.add_parser("plan"); ind_p.add_argument("--domain", required=True); ind_p.add_argument("--mode", default="independence")
+    aud = sov_sub.add_parser("audit"); aud.add_argument("--domain-id")
+
+
+    tr = sub.add_parser("treaty", help="Treaty federation")
+    tr_sub = tr.add_subparsers(dest="tcmd", required=True)
+    tr_sub.add_parser("status")
+    peer = tr_sub.add_parser("peer"); peer_sub = peer.add_subparsers(dest="tpcmd", required=True)
+    peer_sub.add_parser("list")
+    pi = peer_sub.add_parser("import"); pi.add_argument("--file", required=True); pi.add_argument("--trust", action="store_true")
+    pv = peer_sub.add_parser("verify"); pv.add_argument("domain_id")
+    trust = tr_sub.add_parser("trust"); trust_sub = trust.add_subparsers(dest="ttcmd", required=True)
+    tg = trust_sub.add_parser("grant"); tg.add_argument("domain_id")
+    trev = trust_sub.add_parser("revoke"); trev.add_argument("domain_id")
+    prop = tr_sub.add_parser("propose"); prop.add_argument("--to", required=True); prop.add_argument("--type", default="communication")
+    tr_sub.add_parser("negotiate")
+    sign = tr_sub.add_parser("sign"); sign.add_argument("proposal_id")
+    insp = tr_sub.add_parser("inspect"); insp.add_argument("treaty_id")
+    tr_sub.add_parser("list")
+    sus = tr_sub.add_parser("suspend"); sus.add_argument("treaty_id")
+    term = tr_sub.add_parser("terminate"); term.add_argument("treaty_id")
+    send = tr_sub.add_parser("send"); send.add_argument("--treaty", required=True); send.add_argument("--to", required=True); send.add_argument("--ciphertext", required=True)
+    tr_sub.add_parser("receive")
+    route = tr_sub.add_parser("route"); route_sub = route.add_subparsers(dest="trcmd", required=True); route_sub.add_parser("inspect")
+    queue = tr_sub.add_parser("queue"); queue_sub = queue.add_subparsers(dest="tqcmd", required=True); queue_sub.add_parser("inspect")
+    tr_sub.add_parser("metrics")
+    tr_sub.add_parser("audit")
+
+    args = p.parse_args(argv)
+    base, token = args.base, args.token
+
+    if args.cmd == "genesis":
+        if args.gcmd == "root" and args.rcmd == "create":
+            body = {
+                "display_name": args.name,
+                "domain_label": args.label,
+                "sovereignty_level": args.sovereignty,
+            }
+            if args.idempotency_key:
+                body["idempotency_key"] = args.idempotency_key
+            out(api("POST", "/v1/genesis/roots", body, token=token, base=base))
+            return 0
+        if args.gcmd == "domain":
+            if args.dcmd == "create":
+                out(
+                    api(
+                        "POST",
+                        "/v1/genesis/domains",
+                        {
+                            "parent_domain_id": args.parent,
+                            "display_name": args.name,
+                            "domain_label": args.label,
+                            "sovereignty_level": args.sovereignty,
+                        },
+                        token=token,
+                        base=base,
+                    )
+                )
+                return 0
+            if args.dcmd == "list":
+                out(api("GET", "/v1/genesis/domains", token=token, base=base))
+                return 0
+            if args.dcmd == "inspect":
+                out(api("GET", f"/v1/genesis/domains/{args.domain_id}", token=token, base=base))
+                return 0
+            if args.dcmd == "tree":
+                out(
+                    api(
+                        "GET",
+                        f"/v1/genesis/domains/{args.domain_id}/tree",
+                        token=token,
+                        base=base,
+                    )
+                )
+                return 0
+            if args.dcmd == "delegate":
+                out(
+                    api(
+                        "POST",
+                        f"/v1/genesis/domains/{args.domain_id}/delegate",
+                        {
+                            "grantee_id": args.grantee,
+                            "permissions": [x.strip() for x in args.perms.split(",") if x.strip()],
+                            "max_depth": args.max_depth,
+                            "max_children": args.max_children,
+                            "allow_redelegate": args.redelegate,
+                        },
+                        token=token,
+                        base=base,
+                    )
+                )
+                return 0
+            if args.dcmd == "revoke":
+                out(
+                    api(
+                        "POST",
+                        f"/v1/genesis/domains/{args.domain_id}/revoke",
+                        {"delegation_id": args.delegation_id},
+                        token=token,
+                        base=base,
+                    )
+                )
+                return 0
+            if args.dcmd in ("suspend", "reactivate", "archive", "export"):
+                out(
+                    api(
+                        "POST",
+                        f"/v1/genesis/domains/{args.domain_id}/{args.dcmd}",
+                        {},
+                        token=token,
+                        base=base,
+                    )
+                )
+                return 0
+            if args.dcmd == "fork":
+                body = {}
+                if args.label:
+                    body["domain_label"] = args.label
+                out(
+                    api(
+                        "POST",
+                        f"/v1/genesis/domains/{args.domain_id}/fork",
+                        body,
+                        token=token,
+                        base=base,
+                    )
+                )
+                return 0
+        if args.gcmd == "migration" and args.mcmd == "plan":
+            out(
+                api(
+                    "POST",
+                    f"/v1/genesis/domains/{args.domain_id}/migration/plan",
+                    {},
+                    token=token,
+                    base=base,
+                )
+            )
+            return 0
+        if args.gcmd == "charter":
+            if args.ccmd == "show":
+                out(
+                    api(
+                        "GET",
+                        f"/v1/genesis/domains/{args.domain_id}/charter",
+                        token=token,
+                        base=base,
+                    )
+                )
+                return 0
+            if args.ccmd == "validate":
+                from pathlib import Path
+
+                sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "genesis"))
+                from veltrix_genesis.charter import validate_charter
+
+                doc = json.loads(Path(args.file).read_text())
+                out({"ok": True, "charter": validate_charter(doc.get("charter") or doc)})
+                return 0
+        if args.gcmd == "audit":
+            out(
+                api(
+                    "GET",
+                    f"/v1/genesis/domains/{args.domain_id}/audit",
+                    token=token,
+                    base=base,
+                )
+            )
+            return 0
+    if args.cmd == "identity":
+        if args.icmd == "create":
+            body = {
+                "identity_type": args.type,
+                "display_name": args.name,
+                "controller_id": args.controller_id,
+                "alias_type": args.alias_type,
+                "alias_value": args.alias_value,
+            }
+            if args.metadata:
+                body["metadata"] = json.loads(args.metadata)
+            out(api("POST", "/v1/identity/register", body, token=token, base=base))
+            return 0
+        if args.icmd == "metadata":
+            out(api("POST", f"/v1/identity/{args.identity_id}/metadata", {
+                "metadata": json.loads(args.metadata),
+            }, token=token, base=base))
+            return 0
+        if args.icmd == "legacy":
+            if args.ilcmd == "migrate":
+                body = {
+                    "legacy_principal_id": args.principal_id,
+                    "display_name": args.name,
+                    "identity_type": args.type,
+                    "controller_id": args.controller_id,
+                    "source": args.source,
+                    "note": args.note,
+                }
+                if args.metadata:
+                    body["metadata"] = json.loads(args.metadata)
+                out(api("POST", "/v1/identity/legacy/migrate", body, token=token, base=base))
+                return 0
+            if args.ilcmd == "links":
+                out(api("GET", "/v1/identity/legacy/links", token=token, base=base))
+                return 0
+            if args.ilcmd == "remap-genesis":
+                out(api("POST", f"/v1/identity/{args.identity_id}/legacy/remap-genesis", {}, token=token, base=base))
+                return 0
+        if args.icmd == "list":
+            out(api("GET", "/v1/identity/list", token=token, base=base))
+            return 0
+        if args.icmd == "inspect":
+            out(api("GET", f"/v1/identity/{args.identity_id}", token=token, base=base))
+            return 0
+        if args.icmd == "verify":
+            ch = api("POST", "/v1/identity/challenge", {
+                "identity_id": args.identity_id,
+                "key_id": args.key_id,
+                "service": "veltrix-cli",
+                "purpose": "authentication",
+            }, token=token, base=base)
+            if not ch.get("ok"):
+                out(ch)
+                return 1
+            eng = _local_identity_engine()
+            sig = eng.sign_registered_challenge(args.identity_id, args.key_id, ch["challenge"]["challenge_id"])
+            out(api("POST", "/v1/identity/verify", {
+                "identity_id": args.identity_id,
+                "key_id": args.key_id,
+                "challenge_id": ch["challenge"]["challenge_id"],
+                "signature": sig["signature"],
+            }, token=token, base=base))
+            return 0
+        if args.icmd == "key":
+            if args.ikcmd == "rotate":
+                out(api("POST", f"/v1/identity/{args.identity_id}/keys/rotate", {}, token=token, base=base))
+                return 0
+            if args.ikcmd == "revoke":
+                out(api("POST", f"/v1/identity/{args.identity_id}/keys/revoke", {"key_id": args.key_id}, token=token, base=base))
+                return 0
+        if args.icmd in ("suspend", "reactivate", "revoke"):
+            out(api("POST", f"/v1/identity/{args.identity_id}/{args.icmd}", {}, token=token, base=base))
+            return 0
+        if args.icmd == "domain":
+            if args.idcmd == "join":
+                perms = [x.strip() for x in args.permissions.split(",") if x.strip()]
+                out(api("POST", f"/v1/identity/{args.identity_id}/memberships", {
+                    "domain_id": args.domain_id,
+                    "role": args.role,
+                    "permissions": perms,
+                }, token=token, base=base))
+                return 0
+            if args.idcmd == "leave":
+                out(api("POST", f"/v1/identity/{args.identity_id}/memberships/leave", {
+                    "membership_id": args.membership_id,
+                    "domain_id": args.domain_id,
+                }, token=token, base=base))
+                return 0
+        if args.icmd == "migration":
+            if args.imcmd == "plan":
+                out(api("POST", f"/v1/identity/{args.identity_id}/migration/plan", {
+                    "target_domain_id": args.target_domain_id,
+                }, token=token, base=base))
+                return 0
+            if args.imcmd == "execute":
+                out(api("POST", f"/v1/identity/{args.identity_id}/migration/execute", {
+                    "target_domain_id": args.target_domain_id,
+                    "source_membership_id": args.source_membership_id,
+                    "retain_source": args.retain_source,
+                }, token=token, base=base))
+                return 0
+        if args.icmd == "credential":
+            if args.iccred == "issue":
+                out(api("POST", "/v1/identity/credentials/issue", {
+                    "issuer_id": args.issuer_id,
+                    "subject_id": args.subject_id,
+                    "audience": args.audience,
+                    "credential_type": args.type,
+                    "claims": json.loads(args.claims),
+                    "expires_at": args.expires_at,
+                }, token=token, base=base))
+                return 0
+            if args.iccred == "verify":
+                out(api("POST", "/v1/identity/credentials/verify", {
+                    "credential_id": args.credential_id,
+                }, token=token, base=base))
+                return 0
+            if args.iccred == "revoke":
+                out(api("POST", "/v1/identity/credentials/revoke", {
+                    "credential_id": args.credential_id,
+                }, token=token, base=base))
+                return 0
+        if args.icmd == "audit":
+            out(api("GET", f"/v1/identity/{args.identity_id}/audit", token=token, base=base))
+            return 0
+    if args.cmd == "vault":
+        if args.vcmd == "key":
+            if args.vkcmd == "generate":
+                out(api("POST", "/v1/vault/keys/register", {
+                    "owner_identity_id": args.owner_identity_id,
+                    "domain_id": args.domain_id,
+                    "group_id": args.group_id,
+                    "key_type": args.type,
+                    "algorithm": args.algorithm,
+                    "key_purpose": args.purpose,
+                    "public_key": args.public_key,
+                    "secure_storage_reference": args.storage_ref,
+                    "trust_binding": json.loads(args.trust_binding),
+                }, token=token, base=base))
+                return 0
+            if args.vkcmd == "list":
+                out(api("GET", "/v1/vault/keys", token=token, base=base))
+                return 0
+            if args.vkcmd == "inspect":
+                out(api("GET", f"/v1/vault/keys/{args.key_id}", token=token, base=base))
+                return 0
+            if args.vkcmd == "rotate":
+                body = {}
+                if args.public_key:
+                    body["public_key"] = args.public_key
+                out(api("POST", f"/v1/vault/keys/{args.key_id}/rotate", body, token=token, base=base))
+                return 0
+            if args.vkcmd == "revoke":
+                out(api("POST", f"/v1/vault/keys/{args.key_id}/revoke", {}, token=token, base=base))
+                return 0
+        if args.vcmd == "domain":
+            if args.vdcmd == "bootstrap":
+                out(api("POST", f"/v1/vault/domains/{args.domain_id}/policy", {
+                    "governance_mode": args.governance_mode,
+                    "encryption_suite": args.encryption_suite,
+                }, token=token, base=base))
+                return 0
+            if args.vdcmd == "inspect":
+                out(api("GET", f"/v1/vault/domains/{args.domain_id}/policy", token=token, base=base))
+                return 0
+            if args.vdcmd == "policy":
+                body = {}
+                if args.governance_mode:
+                    body["governance_mode"] = args.governance_mode
+                if args.ipc_policy:
+                    body["ipc_policy"] = json.loads(args.ipc_policy)
+                if args.trust_policy:
+                    body["trust_policy"] = json.loads(args.trust_policy)
+                if args.recovery_policy:
+                    body["recovery_policy"] = json.loads(args.recovery_policy)
+                out(api("PUT", f"/v1/vault/domains/{args.domain_id}/policy", body, token=token, base=base))
+                return 0
+        if args.vcmd == "audit":
+            out(api("GET", "/v1/vault/audit", token=token, base=base))
+            return 0
+        if args.vcmd == "envelope":
+            if args.vecmd == "store":
+                out(api("POST", "/v1/vault/envelopes", json.loads(args.envelope), token=token, base=base))
+                return 0
+            if args.vecmd == "inspect":
+                out(api("GET", f"/v1/vault/envelopes/{args.envelope_id}", token=token, base=base))
+                return 0
+            if args.vecmd == "server-decrypt":
+                out(api("POST", f"/v1/vault/envelopes/{args.envelope_id}/decrypt", {}, token=token, base=base))
+                return 0
+        if args.vcmd == "public-keys":
+            out(api("GET", f"/v1/vault/identities/{args.identity_id}/public-keys", token=token, base=base))
+            return 0
+        if args.vcmd == "security":
+            out(api("GET", "/v1/vault/security", token=token, base=base))
+            return 0
+        if args.vcmd == "hsm":
+            out(api("GET", "/v1/vault/security", token=token, base=base))
+            return 0
+        if args.vcmd == "attest":
+            out(api("POST", "/v1/vault/audit/attestations", {
+                "auditor_org": args.auditor_org,
+                "report_sha256": args.report_sha256,
+                "report_uri": args.report_uri,
+            }, token=token, base=base))
+            return 0
+        if args.vcmd == "recovery":
+            if args.vrcmd == "export-public":
+                out(api("GET", f"/v1/vault/domains/{args.domain_id}/recovery", token=token, base=base))
+                return 0
+        if args.vcmd == "group":
+            if args.vgcmd == "upsert":
+                out(api("POST", "/v1/vault/groups", {
+                    "group_id": args.group_id,
+                    "domain_id": args.domain_id,
+                    "epoch": args.epoch,
+                    "member_identity_ids": json.loads(args.members),
+                }, token=token, base=base))
+                return 0
+            if args.vgcmd == "inspect":
+                out(api("GET", f"/v1/vault/groups/{args.group_id}", token=token, base=base))
+                return 0
+            if args.vgcmd == "envelopes":
+                out(api("GET", f"/v1/vault/groups/{args.group_id}/envelopes", token=token, base=base))
+                return 0
+    if args.cmd == "pulse":
+        if args.pcmd == "status":
+            out(api("GET", "/v1/pulse/health", token=token, base=base))
+            return 0
+        if args.pcmd == "metrics":
+            out(api("GET", "/v1/pulse/metrics", token=token, base=base))
+            return 0
+        if args.pcmd == "audit":
+            out(api("GET", "/v1/pulse/audit", token=token, base=base))
+            return 0
+        if args.pcmd == "connect":
+            body = {"domain_id": args.domain_id}
+            if args.node_id:
+                body["node_id"] = args.node_id
+            out(api("POST", "/v1/pulse/sessions", body, token=token, base=base))
+            return 0
+        if args.pcmd == "send":
+            body = {
+                "sender_identity_id": "prin-operator-a" if token.startswith("dev-operator") else token,
+                "recipient_identity_id": args.recipient,
+                "source_domain_id": args.domain_id,
+                "target_domain_id": args.domain_id,
+                "channel_type": args.channel,
+                "message_type": args.message_type,
+                "ciphertext": args.ciphertext,
+                "encryption_metadata": json.loads(args.encryption_meta),
+            }
+            if args.group_id:
+                body["group_id"] = args.group_id
+            # Resolve actor: API uses auth principal; operators may override sender.
+            out(api("POST", "/v1/pulse/messages", body, token=token, base=base))
+            return 0
+        if args.pcmd == "receive":
+            out(api("GET", f"/v1/pulse/inbox?limit={args.limit}", token=token, base=base))
+            return 0
+        if args.pcmd == "subscribe":
+            out(api("POST", "/v1/pulse/subscriptions", {
+                "domain_id": args.domain_id,
+                "subject_pattern": args.pattern,
+                "channel_type": args.channel,
+            }, token=token, base=base))
+            return 0
+        if args.pcmd == "publish":
+            env = json.loads(args.envelope)
+            out(api("POST", "/v1/pulse/messages", env, token=token, base=base))
+            return 0
+        if args.pcmd == "presence":
+            out(api("GET", f"/v1/pulse/presence?domain_id={args.domain_id}", token=token, base=base))
+            return 0
+        if args.pcmd == "queue" and args.pqcmd == "inspect":
+            out(api("GET", "/v1/pulse/queues", token=token, base=base))
+            return 0
+        if args.pcmd == "message" and args.pmcmd == "inspect":
+            out(api("GET", f"/v1/pulse/messages/{args.message_id}/status", token=token, base=base))
+            return 0
+        if args.pcmd == "stream":
+            out(api("POST", "/v1/pulse/messages", {
+                "sender_identity_id": "prin-operator-a",
+                "source_domain_id": args.domain_id,
+                "target_domain_id": args.domain_id,
+                "channel_type": "stream",
+                "stream_id": args.stream_id,
+                "message_type": "stream.chunk",
+                "ciphertext": args.ciphertext,
+                "encryption_metadata": {"alg": "opaque"},
+                "recipient_identity_id": "stream-sink",
+            }, token=token, base=base))
+            return 0
+        if args.pcmd == "benchmark":
+            import time
+            import secrets
+            ct = secrets.token_hex(max(1, args.size // 2))
+            lat = []
+            ok = 0
+            fail = 0
+            for i in range(args.n):
+                t0 = time.perf_counter()
+                r = api("POST", "/v1/pulse/messages", {
+                    "sender_identity_id": "prin-operator-a",
+                    "recipient_identity_id": args.to,
+                    "source_domain_id": args.domain_id,
+                    "target_domain_id": args.domain_id,
+                    "channel_type": args.channel,
+                    "message_type": "bench",
+                    "ciphertext": ct,
+                    "encryption_metadata": {"bench": True, "i": i},
+                }, token=token, base=base)
+                dt = (time.perf_counter() - t0) * 1000
+                lat.append(dt)
+                if r.get("ok"):
+                    ok += 1
+                else:
+                    fail += 1
+            lat.sort()
+            def pct(q):
+                if not lat:
+                    return 0
+                return round(lat[min(len(lat) - 1, max(0, int(len(lat) * q) - 1))], 3)
+            out({
+                "ok": True,
+                "n": args.n,
+                "size_approx": args.size,
+                "channel": args.channel,
+                "success": ok,
+                "fail": fail,
+                "p50_ms": pct(0.50),
+                "p95_ms": pct(0.95),
+                "p99_ms": pct(0.99),
+                "note": "control-plane publish latency; not AI inference",
+            })
+            return 0
+
+    if args.cmd == "sovereign":
+        token, base = args.token, args.base
+        def loadj(path):
+            return json.loads(Path(path).read_text())
+        if args.scmd == "status":
+            out(api("GET", "/v1/sovereign/health", token=token, base=base)); return 0
+        if args.scmd == "charter":
+            if args.sccmd == "show":
+                out(api("GET", f"/v1/sovereign/domains/{args.domain_id}/charter", token=token, base=base)); return 0
+            if args.sccmd == "validate":
+                out(api("POST", f"/v1/sovereign/domains/{args.domain_id}/charter/validate", {"charter": loadj(args.file)}, token=token, base=base)); return 0
+            if args.sccmd == "propose":
+                out(api("POST", f"/v1/sovereign/domains/{args.domain_id}/charter/propose", {"charter": loadj(args.file)}, token=token, base=base)); return 0
+            if args.sccmd == "publish":
+                body = {"version": args.version} if args.version else {}
+                out(api("POST", f"/v1/sovereign/domains/{args.domain_id}/charter/publish", body, token=token, base=base)); return 0
+        if args.scmd == "policy":
+            req = loadj(args.file)
+            path = "/v1/sovereign/policy/evaluate" if args.spcmd == "evaluate" else "/v1/sovereign/policy/simulate"
+            out(api("POST", path, req, token=token, base=base)); return 0
+        if args.scmd == "capability":
+            if args.capcmd == "grant":
+                out(api("POST", "/v1/sovereign/capabilities/grant", {
+                    "holder_identity_id": args.holder, "domain_scope": args.domain,
+                    "action_scope": args.action, "delegable": args.delegable,
+                }, token=token, base=base)); return 0
+            if args.capcmd == "revoke":
+                out(api("POST", "/v1/sovereign/capabilities/revoke", {"grant_id": args.grant_id}, token=token, base=base)); return 0
+            if args.capcmd == "inspect":
+                out(api("GET", f"/v1/sovereign/capabilities/{args.grant_id}", token=token, base=base)); return 0
+        if args.scmd == "proposal":
+            if args.prcmd == "create":
+                body = {"domain_id": args.domain, "proposal_type": args.type, "title": args.title, "body": loadj(args.file) if args.file else {}}
+                out(api("POST", "/v1/sovereign/proposals", body, token=token, base=base)); return 0
+            if args.prcmd == "vote":
+                out(api("POST", f"/v1/sovereign/proposals/{args.proposal_id}/vote", {"choice": args.choice}, token=token, base=base)); return 0
+            if args.prcmd == "inspect":
+                out({"ok": False, "error": "use_audit_or_store", "proposal_id": args.proposal_id, "note": "list via audit; full inspect API reserved"}); return 0
+        if args.scmd == "approval":
+            if args.apcmd == "list":
+                out({"ok": True, "note": "list via GET /v1/sovereign/audit?domain_id=..."}); return 0
+            if args.apcmd == "approve":
+                out(api("POST", f"/v1/sovereign/approvals/{args.approval_id}/approve", {}, token=token, base=base)); return 0
+            if args.apcmd == "reject":
+                out(api("POST", f"/v1/sovereign/approvals/{args.approval_id}/reject", {}, token=token, base=base)); return 0
+        if args.scmd == "resource":
+            if args.rscmd == "inspect":
+                out(api("GET", f"/v1/sovereign/resources/{args.domain_id}", token=token, base=base)); return 0
+            if args.rscmd == "allocate":
+                out(api("POST", "/v1/sovereign/resources/allocate", {
+                    "domain_id": args.domain, "resource_type": args.type, "hard_limit": args.hard
+                }, token=token, base=base)); return 0
+        if args.scmd == "agent":
+            if args.agcmd == "authorize":
+                body = {"agent_identity_id": args.agent, "authorized_domain_id": args.domain}
+                if args.file: body["mandate"] = loadj(args.file)
+                out(api("POST", "/v1/sovereign/agents/mandates", body, token=token, base=base)); return 0
+            if args.agcmd == "revoke":
+                out(api("POST", f"/v1/sovereign/agents/mandates/{args.mandate_id}/revoke", {}, token=token, base=base)); return 0
+        if args.scmd == "emergency":
+            if args.emcmd == "activate":
+                out(api("POST", "/v1/sovereign/emergency/activate", {
+                    "domain_id": args.domain, "reason": args.reason, "scope": {"block_cross_domain": True}
+                }, token=token, base=base)); return 0
+            if args.emcmd == "deactivate":
+                out(api("POST", "/v1/sovereign/emergency/deactivate", {"action_id": args.action_id}, token=token, base=base)); return 0
+        if args.scmd == "independence" and args.incmd == "plan":
+            out(api("POST", "/v1/sovereign/independence/plan", {"domain_id": args.domain, "mode": args.mode}, token=token, base=base)); return 0
+        if args.scmd == "audit":
+            q = f"?domain_id={args.domain_id}" if args.domain_id else ""
+            out(api("GET", f"/v1/sovereign/audit{q}", token=token, base=base)); return 0
+
+
+    if args.cmd == "treaty":
+        token, base = args.token, args.base
+        if args.tcmd == "status":
+            out(api("GET", "/v1/treaty/status", token=token, base=base)); return 0
+        if args.tcmd == "peer":
+            if args.tpcmd == "list":
+                out(api("GET", "/v1/treaty/peers", token=token, base=base)); return 0
+            if args.tpcmd == "import":
+                desc = json.loads(Path(args.file).read_text())
+                out(api("POST", "/v1/treaty/peers/import", {"descriptor": desc, "auto_trust": args.trust}, token=token, base=base)); return 0
+            if args.tpcmd == "verify":
+                out(api("POST", "/v1/treaty/peers/verify", {"domain_id": args.domain_id}, token=token, base=base)); return 0
+        if args.tcmd == "trust":
+            path = "/v1/treaty/trust/grant" if args.ttcmd == "grant" else "/v1/treaty/trust/revoke"
+            out(api("POST", path, {"domain_id": args.domain_id}, token=token, base=base)); return 0
+        if args.tcmd == "propose":
+            out(api("POST", "/v1/treaty/proposals", {"to_domain_id": args.to, "treaty_type": args.type}, token=token, base=base)); return 0
+        if args.tcmd == "negotiate":
+            out({"ok": True, "note": "use propose/sign/accept endpoints"}); return 0
+        if args.tcmd == "sign":
+            out(api("POST", f"/v1/treaty/proposals/{args.proposal_id}/sign", {}, token=token, base=base)); return 0
+        if args.tcmd == "inspect":
+            out(api("GET", f"/v1/treaty/agreements/{args.treaty_id}", token=token, base=base)); return 0
+        if args.tcmd == "list":
+            out(api("GET", "/v1/treaty/agreements", token=token, base=base)); return 0
+        if args.tcmd == "suspend":
+            out(api("POST", f"/v1/treaty/agreements/{args.treaty_id}/suspend", {}, token=token, base=base)); return 0
+        if args.tcmd == "terminate":
+            out(api("POST", f"/v1/treaty/agreements/{args.treaty_id}/terminate", {}, token=token, base=base)); return 0
+        if args.tcmd == "send":
+            out(api("POST", "/v1/treaty/messages", {"treaty_id": args.treaty, "recipient_identity_id": args.to, "encrypted_payload": args.ciphertext}, token=token, base=base)); return 0
+        if args.tcmd == "receive":
+            out(api("GET", "/v1/treaty/queues", token=token, base=base)); return 0
+        if args.tcmd == "route" and args.trcmd == "inspect":
+            out(api("GET", "/v1/treaty/routes", token=token, base=base)); return 0
+        if args.tcmd == "queue" and args.tqcmd == "inspect":
+            out(api("GET", "/v1/treaty/queues", token=token, base=base)); return 0
+        if args.tcmd == "metrics":
+            out(api("GET", "/v1/treaty/metrics", token=token, base=base)); return 0
+        if args.tcmd == "audit":
+            out(api("GET", "/v1/treaty/audit", token=token, base=base)); return 0
+
+    p.error("unhandled command")
+    return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

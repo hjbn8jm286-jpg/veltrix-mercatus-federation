@@ -1,0 +1,9 @@
+{
+  "ok": true,
+  "a_cannot_modify_b": true,
+  "b_local_after_a_closed": true,
+  "b_charter_published": true,
+  "separate_databases": true,
+  "no_veltrix_official_required": true,
+  "note": "governance-level dual instance; not Phase 6 federation"
+}

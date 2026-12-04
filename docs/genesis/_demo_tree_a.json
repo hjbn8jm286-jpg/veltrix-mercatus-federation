@@ -1,0 +1,60 @@
+{
+  "ok": true,
+  "tree": {
+    "domain_id": "95fe6d95-e98c-4e37-95a2-82aae670bc60",
+    "display_name": "Veltrix Root A",
+    "domain_label": "veltrix",
+    "full_domain_name": "veltrix",
+    "sovereignty_level": "independent",
+    "lifecycle_status": "active",
+    "children": [
+      {
+        "domain_id": "a983b3cd-c4fd-462b-9291-db439a2fbca6",
+        "display_name": "Owner",
+        "domain_label": "owner",
+        "full_domain_name": "owner.veltrix",
+        "sovereignty_level": "autonomous",
+        "lifecycle_status": "active",
+        "children": [
+          {
+            "domain_id": "6c585b7e-55cd-44e9-a6d3-c02ee15ba626",
+            "display_name": "AI",
+            "domain_label": "ai",
+            "full_domain_name": "ai.owner.veltrix",
+            "sovereignty_level": "autonomous",
+            "lifecycle_status": "active",
+            "children": [
+              {
+                "domain_id": "33585614-7cc7-4b09-87df-c869712310b7",
+                "display_name": "Codex",
+                "domain_label": "codex",
+                "full_domain_name": "codex.ai.owner.veltrix",
+                "sovereignty_level": "autonomous",
+                "lifecycle_status": "active",
+                "children": []
+              },
+              {
+                "domain_id": "3f563e95-6a47-44e1-928c-a9eedcfe3ad9",
+                "display_name": "Cursor",
+                "domain_label": "cursor",
+                "full_domain_name": "cursor.ai.owner.veltrix",
+                "sovereignty_level": "autonomous",
+                "lifecycle_status": "active",
+                "children": []
+              }
+            ]
+          },
+          {
+            "domain_id": "0b17ce11-0123-42d1-8ee7-5fa3f6a95f12",
+            "display_name": "Devices",
+            "domain_label": "devices",
+            "full_domain_name": "devices.owner.veltrix",
+            "sovereignty_level": "autonomous",
+            "lifecycle_status": "active",
+            "children": []
+          }
+        ]
+      }
+    ]
+  }
+}

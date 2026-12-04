@@ -1,0 +1,28 @@
+OPENAPI_IDENTITY = {
+    "openapi": "3.0.3",
+    "info": {
+        "title": "Veltrix Federation Identity API",
+        "version": "0.1.0",
+        "description": "Phase 2 independent cryptographic identity system.",
+    },
+    "paths": {
+        "/v1/identity/register": {"post": {"summary": "Create pending identity and local keypair"}},
+        "/v1/identity/challenge": {"post": {"summary": "Create one-time challenge"}},
+        "/v1/identity/verify": {"post": {"summary": "Verify challenge signature and issue session"}},
+        "/v1/identity/{id}": {"get": {"summary": "Inspect identity"}},
+        "/v1/identity/{id}/keys": {"get": {"summary": "List keys"}},
+        "/v1/identity/{id}/keys/rotate": {"post": {"summary": "Rotate key"}},
+        "/v1/identity/{id}/keys/revoke": {"post": {"summary": "Revoke key"}},
+        "/v1/identity/{id}/suspend": {"post": {"summary": "Suspend identity"}},
+        "/v1/identity/{id}/reactivate": {"post": {"summary": "Reactivate identity"}},
+        "/v1/identity/{id}/revoke": {"post": {"summary": "Revoke identity"}},
+        "/v1/identity/{id}/memberships": {"post": {"summary": "Join domain"}, "get": {"summary": "List memberships"}},
+        "/v1/identity/{id}/memberships/leave": {"post": {"summary": "Leave or revoke one membership"}},
+        "/v1/identity/{id}/migration/plan": {"post": {"summary": "Identity migration plan"}},
+        "/v1/identity/{id}/migration/execute": {"post": {"summary": "Execute in-instance identity migration"}},
+        "/v1/identity/credentials/issue": {"post": {"summary": "Issue credential"}},
+        "/v1/identity/credentials/verify": {"post": {"summary": "Verify credential"}},
+        "/v1/identity/credentials/revoke": {"post": {"summary": "Revoke credential"}},
+        "/v1/identity/{id}/audit": {"get": {"summary": "Identity audit events"}},
+    },
+}

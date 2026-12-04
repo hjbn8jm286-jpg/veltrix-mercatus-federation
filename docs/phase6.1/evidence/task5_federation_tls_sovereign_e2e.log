@@ -1,0 +1,6 @@
+test_full_tls_sovereign_treaty_pulse_hpke_bidirectional_and_revocation (tests.test_phase61_tls_sovereign_e2e.TestPhase61TlsSovereignE2E) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 4.471s
+
+OK

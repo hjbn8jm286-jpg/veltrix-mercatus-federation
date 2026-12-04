@@ -1,0 +1,47 @@
+{
+  "ok": true,
+  "duration_s": 120.1,
+  "target_s": 120,
+  "sent": 1707,
+  "fail": 0,
+  "fail_classes": {},
+  "p50_ms": 1.819,
+  "p95_ms": 4.067,
+  "p99_ms": 9.637,
+  "rss_maxrss_start": 24723456,
+  "rss_maxrss_end": 28000256,
+  "metrics": {
+    "counters": {
+      "broker_publish_ms.count": 1707,
+      "publish_e2e_control_ms.count": 1707,
+      "messages_published": 1707
+    },
+    "latency_ms": {
+      "broker_publish_ms": {
+        "n": 1707,
+        "p50": 0.769,
+        "p95": 1.572,
+        "p99": 5.242
+      },
+      "publish_e2e_control_ms": {
+        "n": 1707,
+        "p50": 1.666,
+        "p95": 3.492,
+        "p99": 9.012
+      }
+    },
+    "broker": {
+      "ok": true,
+      "url": "nats://127.0.0.1:4222",
+      "connected": true,
+      "stream": "PULSE_RELIABLE",
+      "holds_user_private_keys": false
+    }
+  },
+  "classification_note": {
+    "publish_exception": "counted in fail; not proven durable loss after accepted/persisted",
+    "successful_publishes": 1707,
+    "broker_holds_user_private_keys": false
+  },
+  "note": "logical single-process soak; not multi-host LAN"
+}

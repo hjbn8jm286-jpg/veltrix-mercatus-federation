@@ -1,0 +1,42 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Env / secrets
+.env
+.env.local
+*.pem
+*.key
+secrets/
+vault-data/
+
+# OS / IDE
+.DS_Store
+.idea/
+.vscode/
+*.swp
+
+# Runtime / logs / build
+vault-sidecar/target/
+logs/
+var/
+data/
+*.sqlite3
+dist/
+build/
+*.log
+reports/perf-raw.json
+tools/bin/nats-server
+tools/go/
+
+# Local override configs
+config/local.yaml
+config/local.json

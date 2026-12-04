@@ -1,0 +1,20 @@
+{
+  "ok": true,
+  "checks": {
+    "hpke_publish": true,
+    "broker_has_no_private_keys": true,
+    "inbox_ciphertext_only": true,
+    "bob_decrypt": true,
+    "eve_decrypt_denied": true,
+    "tamper_rejected": true,
+    "server_decrypt_denied": true,
+    "no_plaintext_fallback": true,
+    "mls_publish": true,
+    "mls_member_decrypt": true,
+    "mls_removed_denied": true,
+    "mls_remove_meta": true,
+    "recover_after_pause": true
+  },
+  "sidecar": "real-endpoint-crypto-sidecar",
+  "note": "ciphertext routed via Pulse+NATS; decrypt only in sidecar"
+}

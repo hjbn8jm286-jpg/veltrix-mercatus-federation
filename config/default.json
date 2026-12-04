@@ -1,0 +1,63 @@
+{
+  "project": {
+    "name": "veltrix-federation",
+    "phase": 6,
+    "version": "0.1.0",
+    "motto": "Sovereign by Design. Connected by Choice."
+  },
+  "server": {
+    "host": "127.0.0.1",
+    "port": 8787,
+    "bind_public": false
+  },
+  "logging": {
+    "level": "INFO",
+    "json": true
+  },
+  "health": {
+    "include_uptime": true,
+    "include_config_digest": true
+  },
+  "security": {
+    "require_auth": true,
+    "allow_remote_commands": false,
+    "rate_limit_per_min": 300,
+    "tokens": {
+      "dev-operator-a-token": {
+        "principal_id": "prin-operator-a",
+        "display_name": "Operator A",
+        "roles": [
+          "federation.operator"
+        ]
+      },
+      "dev-operator-b-token": {
+        "principal_id": "prin-operator-b",
+        "display_name": "Operator B",
+        "roles": [
+          "federation.operator"
+        ]
+      },
+      "dev-delegate-a1-token": {
+        "principal_id": "prin-delegate-a1",
+        "display_name": "Delegate A1",
+        "roles": []
+      },
+      "dev-outsider-token": {
+        "principal_id": "prin-outsider",
+        "display_name": "Outsider",
+        "roles": []
+      }
+    }
+  },
+  "genesis": {
+    "data_dir": "data",
+    "db_filename": "genesis.sqlite3",
+    "local_root_suffix": "veltrix.test",
+    "note": "Logical .test names only \u2014 not public DNS or mail."
+  },
+  "pulse": {
+    "connect_broker": true,
+    "broker_url": "nats://127.0.0.1:4222",
+    "note": "Local NATS JetStream only. No public bind."
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "ok": true,
+  "ab_message": true,
+  "bc_after_a_closed": true,
+  "a_does_not_trust_c_by_default": true,
+  "ab_terminated_blocks": true,
+  "separate_databases": true,
+  "separate_keys": true,
+  "official_server_required": false,
+  "note": "localhost independent HTTP gateways; not physical LAN",
+  "lan_status": "\u672a\u9a8c\u8bc1"
+}

@@ -1,0 +1,47 @@
+{
+  "ok": true,
+  "domain": {
+    "domain_id": "95fe6d95-e98c-4e37-95a2-82aae670bc60",
+    "parent_domain_id": null,
+    "root_domain_id": "95fe6d95-e98c-4e37-95a2-82aae670bc60",
+    "display_name": "Veltrix Root A",
+    "domain_label": "veltrix",
+    "full_domain_name": "veltrix",
+    "domain_type": "root",
+    "owner_id": "prin-operator-a",
+    "administrator_ids": [
+      "prin-operator-a"
+    ],
+    "sovereignty_level": "independent",
+    "delegation_policy": {
+      "allow_redelegate": true
+    },
+    "governance_policy": {
+      "mode": "genesis"
+    },
+    "security_policy": {
+      "default_deny": true
+    },
+    "storage_policy": {
+      "isolation": true,
+      "vault_phase": "unimplemented"
+    },
+    "resource_quota": {
+      "max_domains_total": 1000,
+      "max_identities": 0,
+      "max_storage_mb": 0
+    },
+    "key_namespace": "ns:95fe6d95-e98c-4e37-95a2-82aae670bc60",
+    "federation_policy": {
+      "treaty_phase": "unimplemented"
+    },
+    "deployment_mode": "local_sqlite",
+    "lifecycle_status": "active",
+    "depth": 0,
+    "child_count": 0,
+    "created_at": "2026-11-29T09:21:20Z",
+    "updated_at": "2026-11-29T09:21:20Z",
+    "schema_version": "1.0.0",
+    "idempotency_key": null
+  }
+}

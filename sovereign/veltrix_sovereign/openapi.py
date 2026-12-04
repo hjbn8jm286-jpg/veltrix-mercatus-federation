@@ -1,0 +1,37 @@
+"""Minimal OpenAPI fragment for Sovereign 0.1."""
+from __future__ import annotations
+
+OPENAPI = {
+    "openapi": "3.0.3",
+    "info": {"title": "Veltrix Sovereign", "version": "0.1.0"},
+    "paths": {
+        "/v1/sovereign/health": {"get": {"summary": "Health"}},
+        "/v1/sovereign/domains/{id}": {"get": {"summary": "Domain governance overview"}},
+        "/v1/sovereign/domains/{id}/charter": {"get": {"summary": "Published charter"}},
+        "/v1/sovereign/domains/{id}/charter/validate": {"post": {"summary": "Validate charter"}},
+        "/v1/sovereign/domains/{id}/charter/propose": {"post": {"summary": "Propose charter"}},
+        "/v1/sovereign/domains/{id}/charter/publish": {"post": {"summary": "Publish charter"}},
+        "/v1/sovereign/policy/evaluate": {"post": {"summary": "Policy decision"}},
+        "/v1/sovereign/policy/simulate": {"post": {"summary": "Policy simulate"}},
+        "/v1/sovereign/capabilities/grant": {"post": {"summary": "Grant capability"}},
+        "/v1/sovereign/capabilities/revoke": {"post": {"summary": "Revoke capability"}},
+        "/v1/sovereign/capabilities/{id}": {"get": {"summary": "Inspect capability"}},
+        "/v1/sovereign/proposals": {"post": {"summary": "Create proposal"}},
+        "/v1/sovereign/proposals/{id}/vote": {"post": {"summary": "Vote"}},
+        "/v1/sovereign/proposals/{id}/execute": {"post": {"summary": "Execute proposal"}},
+        "/v1/sovereign/approvals": {"post": {"summary": "Create approval"}},
+        "/v1/sovereign/approvals/{id}/approve": {"post": {"summary": "Approve"}},
+        "/v1/sovereign/approvals/{id}/reject": {"post": {"summary": "Reject"}},
+        "/v1/sovereign/resources/{domain_id}": {"get": {"summary": "Inspect resources"}},
+        "/v1/sovereign/resources/allocate": {"post": {"summary": "Allocate"}},
+        "/v1/sovereign/resources/reserve": {"post": {"summary": "Reserve"}},
+        "/v1/sovereign/resources/release": {"post": {"summary": "Release"}},
+        "/v1/sovereign/agents/mandates": {"post": {"summary": "Authorize agent"}},
+        "/v1/sovereign/agents/mandates/{id}/revoke": {"post": {"summary": "Revoke mandate"}},
+        "/v1/sovereign/emergency/activate": {"post": {"summary": "Activate emergency"}},
+        "/v1/sovereign/emergency/deactivate": {"post": {"summary": "Deactivate emergency"}},
+        "/v1/sovereign/independence/request": {"post": {"summary": "Independence request"}},
+        "/v1/sovereign/independence/plan": {"post": {"summary": "Independence plan"}},
+        "/v1/sovereign/audit": {"get": {"summary": "Governance audit"}},
+    },
+}

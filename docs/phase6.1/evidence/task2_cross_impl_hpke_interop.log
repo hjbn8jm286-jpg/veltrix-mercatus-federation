@@ -1,0 +1,11 @@
+test_01_rfc9180_three_way_compliance (tests.test_vos_hpke_interop.VosFederationHpkeInteropTest)
+Verify 3-way RFC 9180 Base X25519/HKDF-SHA256/ChaCha20Poly1305 compliance: ... ok
+test_02_bidirectional_vos_and_vault_sidecar (tests.test_vos_hpke_interop.VosFederationHpkeInteropTest)
+Real bidirectional VOS NativeHpkeEndpoint <-> Federation vault-sidecar. ... ok
+test_03_adversarial_negatives_and_vault_server_decrypt_forbidden (tests.test_vos_hpke_interop.VosFederationHpkeInteropTest)
+Verify wrong recipient, malicious pubkey substitution, ciphertext/enc/AAD tampering, ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.731s
+
+OK

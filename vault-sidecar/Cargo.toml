@@ -1,0 +1,20 @@
+[package]
+name = "vault-sidecar"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+anyhow = "1"
+libc = "0.2"
+hmac = "0.12"
+hpke-rs = { version = "0.8.1", features = ["hazmat"] }
+hpke-rs-crypto = "0.8.0"
+hpke-rs-rust-crypto = "0.8.0"
+openmls = { version = "0.10.0-rc.1", features = ["openmls_rust_crypto"] }
+openmls_basic_credential = "0.7.0-rc.1"
+openmls_memory_storage = "0.7.0-rc.1"
+openmls_rust_crypto = "0.7.0-rc.1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+tls_codec = "0.5"

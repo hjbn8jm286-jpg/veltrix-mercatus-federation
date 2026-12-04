@@ -1,0 +1,7 @@
+{
+  "instance_a_identity": "id-2ae963f0-966e-45c4-bc66-8ee0ca289046",
+  "instance_b_identity": "id-c7a23e6d-40c8-47ac-a71c-5b578f4a12a8",
+  "shared_identity_db": false,
+  "a_verify_ok": true,
+  "note": "Cross-instance trust establishment beyond local signature proof is Phase 6 scope."
+}

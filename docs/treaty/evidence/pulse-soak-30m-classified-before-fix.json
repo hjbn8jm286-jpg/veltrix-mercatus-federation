@@ -1,0 +1,21 @@
+{
+  "ok": false,
+  "partial": true,
+  "duration_s": 480.6,
+  "target_s": 1800,
+  "sent": 6815,
+  "fail": 0,
+  "fail_classes": {},
+  "p50_ms": 3.04,
+  "p95_ms": 7.383,
+  "p99_ms": 9.782,
+  "rss_maxrss_start": 25853952,
+  "rss_maxrss_end": 25853952,
+  "metrics": {},
+  "classification_note": {
+    "publish_exception": "counted in fail; not proven durable loss after accepted/persisted",
+    "successful_publishes": 6815,
+    "broker_holds_user_private_keys": false
+  },
+  "note": "logical single-process soak; not multi-host LAN"
+}

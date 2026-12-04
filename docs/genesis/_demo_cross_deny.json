@@ -1,0 +1,11 @@
+{
+  "ok": false,
+  "error": "forbidden",
+  "message": "missing permission",
+  "details": {
+    "permission": "domain.create",
+    "domain_id": "95fe6d95-e98c-4e37-95a2-82aae670bc60",
+    "principal": "prin-operator-b"
+  },
+  "_http_status": 403
+}

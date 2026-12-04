@@ -1,0 +1,24 @@
+# Veltrix Federation Phase 1 — prefer config/default.json for tokens.
+# This YAML remains for Phase 0 compatibility; JSON is authoritative when present.
+project:
+  name: veltrix-federation
+  phase: 1
+  version: 0.1.0
+  motto: "Sovereign by Design. Connected by Choice."
+
+server:
+  host: "127.0.0.1"
+  port: 8787
+  bind_public: false
+
+logging:
+  level: INFO
+  json: true
+
+health:
+  include_uptime: true
+  include_config_digest: true
+
+security:
+  require_auth: true
+  allow_remote_commands: false

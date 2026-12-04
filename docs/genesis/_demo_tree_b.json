@@ -1,0 +1,51 @@
+{
+  "ok": true,
+  "tree": {
+    "domain_id": "a27cd1ca-b8ae-441c-b96c-8389aaa06b7c",
+    "display_name": "Enterprise Root B",
+    "domain_label": "enterprise",
+    "full_domain_name": "enterprise",
+    "sovereignty_level": "independent",
+    "lifecycle_status": "active",
+    "children": [
+      {
+        "domain_id": "8e129c87-0270-4986-a471-ffcf4c4fd1b2",
+        "display_name": "Corp",
+        "domain_label": "corp",
+        "full_domain_name": "corp.enterprise",
+        "sovereignty_level": "autonomous",
+        "lifecycle_status": "active",
+        "children": [
+          {
+            "domain_id": "74254b00-272c-4e27-8fdd-acbfb83d1247",
+            "display_name": "Research",
+            "domain_label": "research",
+            "full_domain_name": "research.corp.enterprise",
+            "sovereignty_level": "autonomous",
+            "lifecycle_status": "active",
+            "children": [
+              {
+                "domain_id": "9e07a48d-dd8b-4aaa-8491-a5b9d16b54f2",
+                "display_name": "Lab",
+                "domain_label": "lab",
+                "full_domain_name": "lab.research.corp.enterprise",
+                "sovereignty_level": "autonomous",
+                "lifecycle_status": "active",
+                "children": []
+              }
+            ]
+          },
+          {
+            "domain_id": "7aca28fe-d224-4b3d-8b6e-d33667635589",
+            "display_name": "Security",
+            "domain_label": "security",
+            "full_domain_name": "security.corp.enterprise",
+            "sovereignty_level": "autonomous",
+            "lifecycle_status": "active",
+            "children": []
+          }
+        ]
+      }
+    ]
+  }
+}

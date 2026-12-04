@@ -1,0 +1,47 @@
+{
+  "ok": true,
+  "domain": {
+    "domain_id": "a27cd1ca-b8ae-441c-b96c-8389aaa06b7c",
+    "parent_domain_id": null,
+    "root_domain_id": "a27cd1ca-b8ae-441c-b96c-8389aaa06b7c",
+    "display_name": "Enterprise Root B",
+    "domain_label": "enterprise",
+    "full_domain_name": "enterprise",
+    "domain_type": "root",
+    "owner_id": "prin-operator-b",
+    "administrator_ids": [
+      "prin-operator-b"
+    ],
+    "sovereignty_level": "independent",
+    "delegation_policy": {
+      "allow_redelegate": true
+    },
+    "governance_policy": {
+      "mode": "genesis"
+    },
+    "security_policy": {
+      "default_deny": true
+    },
+    "storage_policy": {
+      "isolation": true,
+      "vault_phase": "unimplemented"
+    },
+    "resource_quota": {
+      "max_domains_total": 1000,
+      "max_identities": 0,
+      "max_storage_mb": 0
+    },
+    "key_namespace": "ns:a27cd1ca-b8ae-441c-b96c-8389aaa06b7c",
+    "federation_policy": {
+      "treaty_phase": "unimplemented"
+    },
+    "deployment_mode": "local_sqlite",
+    "lifecycle_status": "active",
+    "depth": 0,
+    "child_count": 0,
+    "created_at": "2026-11-29T09:21:23Z",
+    "updated_at": "2026-11-29T09:21:23Z",
+    "schema_version": "1.0.0",
+    "idempotency_key": null
+  }
+}

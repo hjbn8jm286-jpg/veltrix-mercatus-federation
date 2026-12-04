@@ -1,0 +1,25 @@
+{
+  "sizes": [
+    {
+      "n": 100,
+      "create_p95_ms": 22.288,
+      "query_p95_ms": 12.684,
+      "verify_p95_ms": 18.46,
+      "credential_issue_verify_p95_ms": 21.52
+    },
+    {
+      "n": 1000,
+      "create_p95_ms": 20.821,
+      "query_p95_ms": 5.116,
+      "verify_p95_ms": 7.805,
+      "credential_issue_verify_p95_ms": 12.245
+    },
+    {
+      "n": 10000,
+      "create_p95_ms": 21.547,
+      "query_p95_ms": 4.846,
+      "verify_p95_ms": 29.942,
+      "credential_issue_verify_p95_ms": 39.97
+    }
+  ]
+}

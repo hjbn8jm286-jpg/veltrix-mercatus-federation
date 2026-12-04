@@ -1,0 +1,41 @@
+{
+  "ok": true,
+  "duration_s": 120.0,
+  "target_s": 120,
+  "sent": 2133,
+  "fail": 0,
+  "p50_ms": 2.674,
+  "p95_ms": 6.763,
+  "p99_ms": 13.934,
+  "rss_maxrss_start": 24985600,
+  "rss_maxrss_end": 26411008,
+  "metrics": {
+    "counters": {
+      "broker_publish_ms.count": 2133,
+      "publish_e2e_control_ms.count": 2133,
+      "messages_published": 2133
+    },
+    "latency_ms": {
+      "broker_publish_ms": {
+        "n": 2133,
+        "p50": 1.074,
+        "p95": 2.274,
+        "p99": 5.706
+      },
+      "publish_e2e_control_ms": {
+        "n": 2133,
+        "p50": 2.415,
+        "p95": 6.213,
+        "p99": 12.286
+      }
+    },
+    "broker": {
+      "ok": true,
+      "url": "nats://127.0.0.1:4222",
+      "connected": true,
+      "stream": "PULSE_RELIABLE",
+      "holds_user_private_keys": false
+    }
+  },
+  "note": "logical single-process soak; not multi-host LAN"
+}

@@ -1,0 +1,46 @@
+.......{"ts": "2026-11-29T16:37:32.813745+00:00", "level": "INFO", "logger": "veltrix.federation", "msg": "federation core listening", "event": "listen", "path": "127.0.0.1:18959"}
+{"ts": "2026-11-29T16:37:32.965475+00:00", "level": "INFO", "logger": "veltrix.federation", "msg": "\"GET /health HTTP/1.1\" 200 -", "event": "http", "path": "/health"}
+{"ts": "2026-11-29T16:37:32.966787+00:00", "level": "INFO", "logger": "veltrix.federation", "msg": "\"POST /v1/genesis/roots HTTP/1.1\" 403 -", "event": "http", "path": "/v1/genesis/roots"}
+{"ts": "2026-11-29T16:37:32.977865+00:00", "level": "INFO", "logger": "veltrix.federation", "msg": "\"POST /v1/genesis/roots HTTP/1.1\" 200 -", "event": "http", "path": "/v1/genesis/roots"}
+{"ts": "2026-11-29T16:37:32.980212+00:00", "level": "INFO", "logger": "veltrix.federation", "msg": "\"GET /v1/genesis/domains HTTP/1.1\" 200 -", "event": "http", "path": "/v1/genesis/domains"}
+{"ts": "2026-11-29T16:37:32.982321+00:00", "level": "INFO", "logger": "veltrix.federation", "msg": "\"GET /v1/genesis/openapi.json HTTP/1.1\" 200 -", "event": "http", "path": "/v1/genesis/openapi.json"}
+.........{"ts": "2026-11-29T16:37:34.167955+00:00", "level": "INFO", "logger": "veltrix.federation", "msg": "federation core listening", "event": "listen", "path": "127.0.0.1:19044"}
+{"ts": "2026-11-29T16:37:34.327280+00:00", "level": "INFO", "logger": "veltrix.federation", "msg": "\"POST /v1/identity/register HTTP/1.1\" 400 -", "event": "http", "path": "/v1/identity/register"}
+{"ts": "2026-11-29T16:37:34.340876+00:00", "level": "INFO", "logger": "veltrix.federation", "msg": "\"POST /v1/identity/register HTTP/1.1\" 200 -", "event": "http", "path": "/v1/identity/register"}
+{"ts": "2026-11-29T16:37:34.368926+00:00", "level": "INFO", "logger": "veltrix.federation", "msg": "\"POST /v1/identity/legacy/migrate HTTP/1.1\" 200 -", "event": "http", "path": "/v1/identity/legacy/migrate"}
+{"ts": "2026-11-29T16:37:34.374821+00:00", "level": "INFO", "logger": "veltrix.federation", "msg": "\"POST /v1/identity/challenge HTTP/1.1\" 200 -", "event": "http", "path": "/v1/identity/challenge"}
+{"ts": "2026-11-29T16:37:34.383637+00:00", "level": "INFO", "logger": "veltrix.federation", "msg": "\"POST /v1/identity/verify HTTP/1.1\" 200 -", "event": "http", "path": "/v1/identity/verify"}
+{"ts": "2026-11-29T16:37:34.387051+00:00", "level": "INFO", "logger": "veltrix.federation", "msg": "\"GET /v1/identity/legacy/links HTTP/1.1\" 200 -", "event": "http", "path": "/v1/identity/legacy/links"}
+.{"ts": "2026-11-29T16:37:34.913218+00:00", "level": "INFO", "logger": "veltrix.federation", "msg": "federation core listening", "event": "listen", "path": "127.0.0.1:19092"}
+{"ts": "2026-11-29T16:37:35.085346+00:00", "level": "INFO", "logger": "veltrix.federation", "msg": "\"POST /v1/identity/register HTTP/1.1\" 200 -", "event": "http", "path": "/v1/identity/register"}
+{"ts": "2026-11-29T16:37:35.089312+00:00", "level": "INFO", "logger": "veltrix.federation", "msg": "\"POST /v1/identity/challenge HTTP/1.1\" 200 -", "event": "http", "path": "/v1/identity/challenge"}
+{"ts": "2026-11-29T16:37:35.094483+00:00", "level": "INFO", "logger": "veltrix.federation", "msg": "\"POST /v1/identity/verify HTTP/1.1\" 200 -", "event": "http", "path": "/v1/identity/verify"}
+{"ts": "2026-11-29T16:37:35.107804+00:00", "level": "INFO", "logger": "veltrix.federation", "msg": "\"POST /v1/identity/id-298f5ba7-58c7-4925-a5f8-363bd5078af5/memberships/leave HTTP/1.1\" 200 -", "event": "http", "path": "/v1/identity/id-298f5ba7-58c7-4925-a5f8-363bd5078af5/memberships/leave"}
+{"ts": "2026-11-29T16:37:35.127043+00:00", "level": "INFO", "logger": "veltrix.federation", "msg": "\"POST /v1/identity/id-298f5ba7-58c7-4925-a5f8-363bd5078af5/migration/execute HTTP/1.1\" 200 -", "event": "http", "path": "/v1/identity/id-298f5ba7-58c7-4925-a5f8-363bd5078af5/migration/execute"}
+.{"ts": "2026-11-29T16:37:35.653134+00:00", "level": "INFO", "logger": "veltrix.federation", "msg": "federation core listening", "event": "listen", "path": "127.0.0.1:19028"}
+{"ts": "2026-11-29T16:37:35.814064+00:00", "level": "INFO", "logger": "veltrix.federation", "msg": "\"GET /health HTTP/1.1\" 200 -", "event": "http", "path": "/health"}
+{"ts": "2026-11-29T16:37:35.822685+00:00", "level": "INFO", "logger": "veltrix.federation", "msg": "\"POST /v1/identity/register HTTP/1.1\" 200 -", "event": "http", "path": "/v1/identity/register"}
+{"ts": "2026-11-29T16:37:35.827008+00:00", "level": "INFO", "logger": "veltrix.federation", "msg": "\"POST /v1/identity/challenge HTTP/1.1\" 200 -", "event": "http", "path": "/v1/identity/challenge"}
+{"ts": "2026-11-29T16:37:35.833509+00:00", "level": "INFO", "logger": "veltrix.federation", "msg": "\"POST /v1/identity/verify HTTP/1.1\" 200 -", "event": "http", "path": "/v1/identity/verify"}
+{"ts": "2026-11-29T16:37:35.838769+00:00", "level": "INFO", "logger": "veltrix.federation", "msg": "\"GET /v1/identity/id-6ebd3905-0744-4c2b-b20d-d2ada81835ba HTTP/1.1\" 200 -", "event": "http", "path": "/v1/identity/id-6ebd3905-0744-4c2b-b20d-d2ada81835ba"}
+....{"ts": "2026-11-29T16:37:36.367548+00:00", "level": "INFO", "logger": "veltrix.federation", "msg": "federation core listening", "event": "listen", "path": "127.0.0.1:18787"}
+{"ts": "2026-11-29T16:37:36.581314+00:00", "level": "INFO", "logger": "veltrix.federation", "msg": "\"GET /nope HTTP/1.1\" 404 -", "event": "http", "path": "/nope"}
+.{"ts": "2026-11-29T16:37:36.584791+00:00", "level": "INFO", "logger": "veltrix.federation", "msg": "\"GET /health HTTP/1.1\" 200 -", "event": "http", "path": "/health"}
+.{"ts": "2026-11-29T16:37:36.587171+00:00", "level": "INFO", "logger": "veltrix.federation", "msg": "\"GET /version HTTP/1.1\" 200 -", "event": "http", "path": "/version"}
+.............{"ts": "2026-11-29T16:37:37.382057+00:00", "level": "INFO", "logger": "veltrix.federation", "msg": "federation core listening", "event": "listen", "path": "127.0.0.1:8799"}
+{"ts": "2026-11-29T16:37:37.793151+00:00", "level": "INFO", "logger": "veltrix.federation", "msg": "\"GET /v1/pulse/health HTTP/1.1\" 200 -", "event": "http", "path": "/v1/pulse/health"}
+{"ts": "2026-11-29T16:37:37.794681+00:00", "level": "INFO", "logger": "veltrix.federation", "msg": "\"GET /v1/pulse/ws?domain_id=dom-ws HTTP/1.1\" 400 -", "event": "http", "path": "/v1/pulse/ws?domain_id=dom-ws"}
+...........................{"ts": "2026-11-29T16:37:38.635110+00:00", "level": "INFO", "logger": "veltrix.federation", "msg": "federation core listening", "event": "listen", "path": "127.0.0.1:19117"}
+{"ts": "2026-11-29T16:37:38.785966+00:00", "level": "INFO", "logger": "veltrix.federation", "msg": "\"GET /health HTTP/1.1\" 200 -", "event": "http", "path": "/health"}
+{"ts": "2026-11-29T16:37:38.791374+00:00", "level": "INFO", "logger": "veltrix.federation", "msg": "\"POST /v1/vault/domains/dom-root/policy HTTP/1.1\" 200 -", "event": "http", "path": "/v1/vault/domains/dom-root/policy"}
+{"ts": "2026-11-29T16:37:38.794128+00:00", "level": "INFO", "logger": "veltrix.federation", "msg": "\"POST /v1/vault/keys/register HTTP/1.1\" 200 -", "event": "http", "path": "/v1/vault/keys/register"}
+{"ts": "2026-11-29T16:37:38.794862+00:00", "level": "INFO", "logger": "veltrix.federation", "msg": "\"GET /v1/vault/keys/vkey-45fe770d-3f0c-4af8-a90c-5a516eb51416 HTTP/1.1\" 200 -", "event": "http", "path": "/v1/vault/keys/vkey-45fe770d-3f0c-4af8-a90c-5a516eb51416"}
+{"ts": "2026-11-29T16:37:38.795539+00:00", "level": "INFO", "logger": "veltrix.federation", "msg": "\"GET /v1/vault/keys HTTP/1.1\" 200 -", "event": "http", "path": "/v1/vault/keys"}
+{"ts": "2026-11-29T16:37:38.798075+00:00", "level": "INFO", "logger": "veltrix.federation", "msg": "\"POST /v1/vault/keys/vkey-45fe770d-3f0c-4af8-a90c-5a516eb51416/rotate HTTP/1.1\" 200 -", "event": "http", "path": "/v1/vault/keys/vkey-45fe770d-3f0c-4af8-a90c-5a516eb51416/rotate"}
+{"ts": "2026-11-29T16:37:38.798994+00:00", "level": "INFO", "logger": "veltrix.federation", "msg": "\"GET /v1/vault/domains/dom-root/policy HTTP/1.1\" 200 -", "event": "http", "path": "/v1/vault/domains/dom-root/policy"}
+{"ts": "2026-11-29T16:37:38.799470+00:00", "level": "INFO", "logger": "veltrix.federation", "msg": "\"POST /v1/vault/envelopes/missing/decrypt HTTP/1.1\" 403 -", "event": "http", "path": "/v1/vault/envelopes/missing/decrypt"}
+..........
+----------------------------------------------------------------------
+Ran 74 tests in 7.620s
+
+OK

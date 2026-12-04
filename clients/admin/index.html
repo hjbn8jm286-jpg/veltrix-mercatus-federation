@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Veltrix Federation Admin</title>
+  <style>
+    :root { --bg:#0f1419; --fg:#e7ecf1; --muted:#8b9aab; --acc:#3d9cfd; --card:#1a222c; --ok:#3ecf8e; --bad:#ff6b6b; }
+    * { box-sizing: border-box; }
+    body { margin:0; font:14px/1.45 ui-sans-serif, system-ui, sans-serif; background:var(--bg); color:var(--fg); }
+    header { padding:1rem 1.25rem; border-bottom:1px solid #2a3542; display:flex; gap:1rem; align-items:center; flex-wrap:wrap; }
+    h1 { font-size:1.1rem; margin:0; letter-spacing:.02em; }
+    h2 { font-size:1rem; margin:.1rem 0 .75rem; }
+    h3 { font-size:.92rem; margin:1rem 0 .45rem; color:#d5dde7; }
+    main { display:grid; grid-template-columns: 1.2fr .8fr; gap:1rem; padding:1rem; }
+    @media (max-width:900px){ main { grid-template-columns:1fr; } }
+    section { background:var(--card); border-radius:10px; padding:1rem; border:1px solid #2a3542; }
+    label { display:block; color:var(--muted); font-size:12px; margin-top:.5rem; }
+    input, select, textarea, button { width:100%; margin-top:.25rem; padding:.45rem .55rem; border-radius:6px; border:1px solid #3a4756; background:#0c1117; color:var(--fg); }
+    button { background:var(--acc); border-color:transparent; color:#041018; font-weight:600; cursor:pointer; margin-top:.75rem; }
+    button.secondary { background:#2a3542; color:var(--fg); }
+    pre { background:#0c1117; padding:.75rem; border-radius:8px; overflow:auto; max-height:420px; font-size:12px; }
+    .row { display:grid; grid-template-columns:1fr 1fr; gap:.5rem; }
+    .row3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:.5rem; }
+    .status { font-size:12px; color:var(--muted); }
+    .status.ok { color:var(--ok); }
+    .status.bad { color:var(--bad); }
+    .hint { color:var(--muted); font-size:12px; margin:.25rem 0 .5rem; }
+    .stack { display:grid; gap:1rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Veltrix Federation 0.1.0</h1>
+    <div class="status" id="health">checking...</div>
+    <div style="margin-left:auto; min-width:280px;">
+      <label>Bearer token</label>
+      <input id="token" value="dev-operator-a-token" />
+    </div>
+  </header>
+  <main>
+    <section class="stack">
+      <div>
+        <h2>Create root</h2>
+        <div class="hint">Calls real POST `/v1/genesis/roots`.</div>
+        <div class="row">
+          <div><label>Label</label><input id="rootLabel" value="veltrix" /></div>
+          <div><label>Display name</label><input id="rootName" value="Veltrix Root" /></div>
+        </div>
+        <button id="btnRoot">Create root</button>
+      </div>
+
+      <div>
+        <h2>Create child</h2>
+        <label>Parent domain_id</label><input id="parentId" />
+        <div class="row">
+          <div><label>Label</label><input id="childLabel" value="owner" /></div>
+          <div><label>Display name</label><input id="childName" value="Owner" /></div>
+        </div>
+        <button id="btnChild">Create child</button>
+        <div class="row">
+          <button class="secondary" id="btnList">Refresh domain list</button>
+          <button class="secondary" id="btnTree">Load tree for parent</button>
+        </div>
+      </div>
+
+      <div>
+        <h2>Identity</h2>
+        <div class="hint">Browser cannot sign locally in Phase 2. Use `veltrix identity verify ...` to obtain a real identity session token, then paste that token into Bearer token for self-management actions below.</div>
+        <div class="row">
+          <div>
+            <label>Identity type</label>
+            <select id="identityType">
+              <option>HUMAN</option>
+              <option>AGENT</option>
+              <option>DEVICE</option>
+              <option>ORGANIZATION</option>
+              <option>SERVICE</option>
+            </select>
+          </div>
+          <div><label>Display name</label><input id="identityName" value="Alice" /></div>
+        </div>
+        <div class="row">
+          <div><label>Controller ID</label><input id="identityControllerId" placeholder="optional controller_id" /></div>
+          <div><label>Alias</label><input id="identityAlias" placeholder="alice@example.test" /></div>
+        </div>
+        <button id="btnIdentityCreate">Create identity</button>
+        <label>Identity ID</label><input id="identityId" />
+        <label>Key ID</label><input id="identityKeyId" />
+        <div class="row">
+          <button class="secondary" id="btnIdentityVerify">Challenge + verify</button>
+          <button class="secondary" id="btnIdentityInspect">Inspect identity</button>
+        </div>
+        <div class="row3">
+          <button class="secondary" id="btnIdentityList">List identities</button>
+          <select id="identityFilterType">
+            <option value="">All types</option>
+            <option>HUMAN</option>
+            <option>AGENT</option>
+            <option>DEVICE</option>
+            <option>ORGANIZATION</option>
+            <option>SERVICE</option>
+          </select>
+          <button class="secondary" id="btnIdentityMemberships">List memberships</button>
+        </div>
+
+        <h3>Lifecycle + keys</h3>
+        <div class="row3">
+          <button class="secondary" id="btnKeyRotate">Rotate key</button>
+          <button class="secondary" id="btnKeyRevoke">Revoke key</button>
+          <button class="secondary" id="btnLoadKeys">Load keys</button>
+        </div>
+        <div class="row3">
+          <button class="secondary" id="btnIdentitySuspend">Suspend</button>
+          <button class="secondary" id="btnIdentityReactivate">Reactivate</button>
+          <button class="secondary" id="btnIdentityRevoke">Revoke identity</button>
+        </div>
+
+        <h3>Domain membership</h3>
+        <div class="row">
+          <div><label>Domain ID</label><input id="membershipDomainId" placeholder="target domain_id" /></div>
+          <div><label>Role</label><input id="membershipRole" value="member" /></div>
+        </div>
+        <label>Permissions (comma-separated)</label><input id="membershipPermissions" placeholder="domain.read,administrator.manage" />
+        <div class="row">
+          <button class="secondary" id="btnMembershipJoin">Join domain</button>
+          <button class="secondary" id="btnMembershipLeave">Leave membership</button>
+        </div>
+        <label>Membership ID (for leave or migration source)</label><input id="membershipId" placeholder="mem-..." />
+
+        <h3>Migration</h3>
+        <div class="row">
+          <button class="secondary" id="btnMigrationPlan">Plan migration</button>
+          <button class="secondary" id="btnMigrationExecute">Execute migration</button>
+        </div>
+
+        <h3>Credential</h3>
+        <div class="row">
+          <div><label>Credential type</label><input id="credentialType" value="temporary_access" /></div>
+          <div><label>Subject ID</label><input id="credentialSubjectId" placeholder="defaults to identity_id" /></div>
+        </div>
+        <label>Audience</label><input id="credentialAudience" placeholder="optional audience" />
+        <label>Claims JSON</label><textarea id="credentialClaims" rows="4">{ "scope": "identity.inspect" }</textarea>
+        <label>Credential ID</label><input id="credentialId" placeholder="cred-..." />
+        <div class="row3">
+          <button class="secondary" id="btnCredentialIssue">Issue credential</button>
+          <button class="secondary" id="btnCredentialVerify">Verify credential</button>
+          <button class="secondary" id="btnCredentialRevoke">Revoke credential</button>
+        </div>
+
+        <h3>Audit</h3>
+        <button class="secondary" id="btnIdentityAudit">Load audit</button>
+
+        <h2>Vault</h2>
+        <div class="hint">Control plane stores ciphertext only. Decrypt happens in the local Endpoint Crypto Sidecar, not here. The server decrypt button is expected to fail.</div>
+        <label>Domain ID</label><input id="vaultDomainId" />
+        <div class="row">
+          <button class="secondary" id="btnVaultBootstrap">Bootstrap domain vault</button>
+          <button class="secondary" id="btnVaultPolicy">Inspect vault policy</button>
+        </div>
+        <label>Identity ID for public keys</label><input id="vaultIdentityId" />
+        <button class="secondary" id="btnVaultPublicKeys">List public keys</button>
+        <label>Envelope JSON (ciphertext only)</label>
+        <textarea id="vaultEnvelope" rows="5">{ "sender_identity_id": "", "recipient_identity_id": "", "source_domain_id": "", "target_domain_id": "", "ciphertext": "", "sender_key_id": "", "recipient_key_id": "", "encapsulated_key": "" }</textarea>
+        <div class="row">
+          <button class="secondary" id="btnVaultStoreEnvelope">Store envelope</button>
+          <button class="secondary" id="btnVaultLoadEnvelope">Load envelope</button>
+        </div>
+        <label>Envelope ID</label><input id="vaultEnvelopeId" />
+        <button class="secondary" id="btnVaultServerDecrypt">Attempt server decrypt (must fail)</button>
+        <label>Group ID (metadata only)</label><input id="vaultGroupId" />
+        <div class="row">
+          <button class="secondary" id="btnVaultGroup">Inspect group metadata</button>
+          <button class="secondary" id="btnVaultGroupEnvelopes">List group envelopes</button>
+        </div>
+        <button class="secondary" id="btnVaultAudit">Load vault audit</button>
+        <button class="secondary" id="btnVaultRecovery">Export public recovery bundle</button>
+        <button class="secondary" id="btnVaultSecurity">HSM + independent audit status</button>
+
+        <h2>Pulse</h2>
+        <div class="hint">Realtime data plane. Metrics and queues are live backend values. Admin UI never decrypts user ciphertext.</div>
+        <div class="row3">
+          <button class="secondary" id="btnPulseHealth">Pulse health</button>
+          <button class="secondary" id="btnPulseMetrics">Metrics</button>
+          <button class="secondary" id="btnPulseQueues">Queues</button>
+        </div>
+        <div class="row">
+          <button class="secondary" id="btnPulsePresence">Presence</button>
+          <button class="secondary" id="btnPulseAudit">Pulse audit</button>
+        </div>
+        <label>Domain ID</label><input id="pulseDomainId" value="dom-root" />
+        <label>Recipient identity</label><input id="pulseRecipient" value="id-demo-recv" />
+        <label>Ciphertext (opaque; never paste private keys)</label><input id="pulseCiphertext" value="deadbeefcafebabe" />
+        <div class="row">
+          <button class="secondary" id="btnPulseConnect">Open session</button>
+          <button class="secondary" id="btnPulseSend">Send reliable ciphertext</button>
+        </div>
+        <button class="secondary" id="btnPulseInbox">Load inbox (operator principal)</button>
+      </div>
+
+      <div>
+        <h2>Sovereign</h2>
+        <div class="hint">Real `/v1/sovereign/*` governance. No mock data. Known Pulse issues board below.</div>
+        <div class="row">
+          <div><label>Domain ID</label><input id="sovDomainId" placeholder="dom-..." /></div>
+          <div><label>Action for evaluate</label><input id="sovAction" value="pulse.publish" /></div>
+        </div>
+        <div class="row3">
+          <button class="secondary" id="btnSovHealth">Health</button>
+          <button class="secondary" id="btnSovCharter">Show charter</button>
+          <button class="secondary" id="btnSovAudit">Audit</button>
+        </div>
+        <div class="row">
+          <button class="secondary" id="btnSovDomain">Domain overview</button>
+          <button class="secondary" id="btnSovEval">Policy evaluate</button>
+        </div>
+        <div class="row">
+          <button class="secondary" id="btnSovResources">Resources</button>
+          <button class="secondary" id="btnSovBootstrap">Bootstrap domain</button>
+        </div>
+        <div class="hint">Known issues (Pulse): PULSE-SOAK-001 open · LAN unverified · production_clearance=false</div>
+      </div>
+
+      <div>
+        <h2>Treaty</h2>
+        <div class="hint">Real `/v1/treaty/*` + gateway `/federation/v1/*`. No mock federation rows. official_server_required=false.</div>
+        <div class="row">
+          <button class="secondary" id="btnTreatyHealth">Treaty health</button>
+          <button class="secondary" id="btnTreatyPeers">Peers</button>
+        </div>
+        <div class="row">
+          <button class="secondary" id="btnTreatyList">Agreements</button>
+          <button class="secondary" id="btnTreatyQueues">Queues</button>
+        </div>
+        <div class="row">
+          <button class="secondary" id="btnTreatyMetrics">Metrics</button>
+          <button class="secondary" id="btnTreatyAudit">Audit</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="stack">
+      <div>
+        <h2>Live response</h2>
+        <pre id="out">{}</pre>
+      </div>
+      <div>
+        <h2>Session notes</h2>
+        <pre>{
+  "identity_session_required_for_self_management": true,
+  "dev_operator_token_bootstraps_genesis_only": true,
+  "browser_local_signing": "not available in phase2"
+}</pre>
+      </div>
+    </section>
+  </main>
+  <script>
+    const base = location.origin;
+    const out = (o) => { document.getElementById('out').textContent = JSON.stringify(o, null, 2); };
+
+    async function api(method, path, body) {
+      const token = document.getElementById('token').value.trim();
+      const res = await fetch(base + path, {
+        method,
+        headers: {
+          'Authorization': 'Bearer ' + token,
+          'Content-Type': 'application/json',
+        },
+        body: body ? JSON.stringify(body) : undefined,
+      });
+      const data = await res.json();
+      out({ status: res.status, ...data });
+      return data;
+    }
+
+    function currentIdentityId() {
+      return document.getElementById('identityId').value.trim();
+    }
+
+    function currentKeyId() {
+      return document.getElementById('identityKeyId').value.trim();
+    }
+
+    function parseClaims() {
+      const raw = document.getElementById('credentialClaims').value.trim() || '{}';
+      return JSON.parse(raw);
+    }
+
+    async function health() {
+      try {
+        const res = await fetch(base + '/health');
+        const data = await res.json();
+        const el = document.getElementById('health');
+        el.textContent = `phase ${data.phase} · ${data.version} · genesis ${data.genesis && data.genesis.version} · identity ${data.identity && data.identity.version} · vault ${data.vault && data.vault.version} · pulse ${data.pulse && data.pulse.version}`;
+        el.className = 'status ok';
+      } catch (e) {
+        const el = document.getElementById('health');
+        el.textContent = 'API unreachable';
+        el.className = 'status bad';
+      }
+    }
+
+    document.getElementById('btnRoot').onclick = () => api('POST', '/v1/genesis/roots', {
+      domain_label: document.getElementById('rootLabel').value,
+      display_name: document.getElementById('rootName').value,
+      sovereignty_level: 'independent',
+    });
+
+    document.getElementById('btnChild').onclick = () => api('POST', '/v1/genesis/domains', {
+      parent_domain_id: document.getElementById('parentId').value,
+      domain_label: document.getElementById('childLabel').value,
+      display_name: document.getElementById('childName').value,
+      sovereignty_level: 'autonomous',
+    });
+
+    document.getElementById('btnList').onclick = () => api('GET', '/v1/genesis/domains');
+
+    document.getElementById('btnTree').onclick = () => api(
+      'GET',
+      '/v1/genesis/domains/' + document.getElementById('parentId').value.trim() + '/tree'
+    );
+
+    document.getElementById('btnIdentityCreate').onclick = async () => {
+      const alias = document.getElementById('identityAlias').value.trim();
+      const data = await api('POST', '/v1/identity/register', {
+        identity_type: document.getElementById('identityType').value,
+        display_name: document.getElementById('identityName').value,
+        controller_id: document.getElementById('identityControllerId').value.trim() || null,
+        alias_type: alias ? 'address' : null,
+        alias_value: alias || null,
+      });
+      if (data && data.identity) {
+        document.getElementById('identityId').value = data.identity.identity_id || '';
+        const key = (data.identity.keys || [])[0] || {};
+        document.getElementById('identityKeyId').value = key.key_id || '';
+        document.getElementById('credentialSubjectId').value = data.identity.identity_id || '';
+      }
+    };
+
+    document.getElementById('btnIdentityVerify').onclick = async () => {
+      const identity_id = currentIdentityId();
+      const key_id = currentKeyId();
+      const ch = await api('POST', '/v1/identity/challenge', {
+        identity_id,
+        key_id,
+        service: 'admin-ui',
+        purpose: 'authentication'
+      });
+      out({
+        status: 200,
+        note: 'Use CLI `veltrix identity verify ' + identity_id + ' --key-id ' + key_id + '` to obtain a session token, then paste it into Bearer token here.',
+        challenge: ch
+      });
+    };
+
+    document.getElementById('btnIdentityInspect').onclick = () => api('GET', '/v1/identity/' + currentIdentityId());
+
+    document.getElementById('btnIdentityList').onclick = async () => {
+      const data = await api('GET', '/v1/identity/list');
+      const filter = document.getElementById('identityFilterType').value;
+      if (filter && data && Array.isArray(data.identities)) {
+        out({ status: 200, ok: true, identities: data.identities.filter((x) => x.identity_type === filter) });
+      }
+    };
+
+    document.getElementById('btnIdentityMemberships').onclick = () => api('GET', '/v1/identity/' + currentIdentityId() + '/memberships');
+    document.getElementById('btnLoadKeys').onclick = () => api('GET', '/v1/identity/' + currentIdentityId() + '/keys');
+    document.getElementById('btnKeyRotate').onclick = () => api('POST', '/v1/identity/' + currentIdentityId() + '/keys/rotate', {});
+    document.getElementById('btnKeyRevoke').onclick = () => api('POST', '/v1/identity/' + currentIdentityId() + '/keys/revoke', {
+      key_id: currentKeyId(),
+    });
+    document.getElementById('btnIdentitySuspend').onclick = () => api('POST', '/v1/identity/' + currentIdentityId() + '/suspend', {});
+    document.getElementById('btnIdentityReactivate').onclick = () => api('POST', '/v1/identity/' + currentIdentityId() + '/reactivate', {});
+    document.getElementById('btnIdentityRevoke').onclick = () => api('POST', '/v1/identity/' + currentIdentityId() + '/revoke', {});
+    document.getElementById('btnMembershipJoin').onclick = () => api('POST', '/v1/identity/' + currentIdentityId() + '/memberships', {
+      domain_id: document.getElementById('membershipDomainId').value.trim(),
+      role: document.getElementById('membershipRole').value.trim() || 'member',
+      permissions: document.getElementById('membershipPermissions').value.split(',').map((x) => x.trim()).filter(Boolean),
+    });
+    document.getElementById('btnMembershipLeave').onclick = () => api('POST', '/v1/identity/' + currentIdentityId() + '/memberships/leave', {
+      membership_id: document.getElementById('membershipId').value.trim() || null,
+      domain_id: document.getElementById('membershipDomainId').value.trim() || null,
+    });
+    document.getElementById('btnMigrationPlan').onclick = () => api('POST', '/v1/identity/' + currentIdentityId() + '/migration/plan', {
+      target_domain_id: document.getElementById('membershipDomainId').value.trim(),
+    });
+    document.getElementById('btnMigrationExecute').onclick = () => api('POST', '/v1/identity/' + currentIdentityId() + '/migration/execute', {
+      target_domain_id: document.getElementById('membershipDomainId').value.trim(),
+      source_membership_id: document.getElementById('membershipId').value.trim() || null,
+    });
+    document.getElementById('btnCredentialIssue').onclick = () => api('POST', '/v1/identity/credentials/issue', {
+      issuer_id: currentIdentityId(),
+      subject_id: document.getElementById('credentialSubjectId').value.trim() || currentIdentityId(),
+      audience: document.getElementById('credentialAudience').value.trim() || null,
+      credential_type: document.getElementById('credentialType').value.trim(),
+      claims: parseClaims(),
+    });
+    document.getElementById('btnCredentialVerify').onclick = () => api('POST', '/v1/identity/credentials/verify', {
+      credential_id: document.getElementById('credentialId').value.trim(),
+    });
+    document.getElementById('btnCredentialRevoke').onclick = () => api('POST', '/v1/identity/credentials/revoke', {
+      credential_id: document.getElementById('credentialId').value.trim(),
+    });
+    document.getElementById('btnIdentityAudit').onclick = () => api('GET', '/v1/identity/' + currentIdentityId() + '/audit');
+    document.getElementById('btnVaultBootstrap').onclick = () => api('POST', '/v1/vault/domains/' + document.getElementById('vaultDomainId').value.trim() + '/policy', { governance_mode: 'sovereign' });
+    document.getElementById('btnVaultPolicy').onclick = () => api('GET', '/v1/vault/domains/' + document.getElementById('vaultDomainId').value.trim() + '/policy');
+    document.getElementById('btnVaultPublicKeys').onclick = () => api('GET', '/v1/vault/identities/' + document.getElementById('vaultIdentityId').value.trim() + '/public-keys');
+    document.getElementById('btnVaultStoreEnvelope').onclick = async () => {
+      const data = await api('POST', '/v1/vault/envelopes', JSON.parse(document.getElementById('vaultEnvelope').value));
+      if (data && data.envelope) document.getElementById('vaultEnvelopeId').value = data.envelope.envelope_id || '';
+    };
+    document.getElementById('btnVaultLoadEnvelope').onclick = () => api('GET', '/v1/vault/envelopes/' + document.getElementById('vaultEnvelopeId').value.trim());
+    document.getElementById('btnVaultServerDecrypt').onclick = () => api('POST', '/v1/vault/envelopes/' + document.getElementById('vaultEnvelopeId').value.trim() + '/decrypt', {});
+    document.getElementById('btnVaultAudit').onclick = () => api('GET', '/v1/vault/audit');
+    document.getElementById('btnVaultGroup').onclick = () => api('GET', '/v1/vault/groups/' + document.getElementById('vaultGroupId').value.trim());
+    document.getElementById('btnVaultGroupEnvelopes').onclick = () => api('GET', '/v1/vault/groups/' + document.getElementById('vaultGroupId').value.trim() + '/envelopes');
+    document.getElementById('btnVaultRecovery').onclick = () => api('GET', '/v1/vault/domains/' + document.getElementById('vaultDomainId').value.trim() + '/recovery');
+    document.getElementById('btnVaultSecurity').onclick = () => api('GET', '/v1/vault/security');
+
+    document.getElementById('btnPulseHealth').onclick = () => api('GET', '/v1/pulse/health');
+    document.getElementById('btnPulseMetrics').onclick = () => api('GET', '/v1/pulse/metrics');
+    document.getElementById('btnPulseQueues').onclick = () => api('GET', '/v1/pulse/queues');
+    document.getElementById('btnPulsePresence').onclick = () => api('GET', '/v1/pulse/presence?domain_id=' + encodeURIComponent(document.getElementById('pulseDomainId').value.trim()));
+    document.getElementById('btnPulseAudit').onclick = () => api('GET', '/v1/pulse/audit');
+    document.getElementById('btnPulseConnect').onclick = () => api('POST', '/v1/pulse/sessions', {
+      domain_id: document.getElementById('pulseDomainId').value.trim(),
+    });
+    document.getElementById('btnPulseSend').onclick = () => api('POST', '/v1/pulse/messages', {
+      sender_identity_id: 'prin-operator-a',
+      recipient_identity_id: document.getElementById('pulseRecipient').value.trim(),
+      source_domain_id: document.getElementById('pulseDomainId').value.trim(),
+      target_domain_id: document.getElementById('pulseDomainId').value.trim(),
+      channel_type: 'reliable',
+      message_type: 'admin.demo',
+      ciphertext: document.getElementById('pulseCiphertext').value.trim(),
+      encryption_metadata: { source: 'admin-ui', note: 'opaque ciphertext only' },
+    });
+    document.getElementById('btnPulseInbox').onclick = () => api('GET', '/v1/pulse/inbox');
+    document.getElementById('btnSovHealth').onclick = () => api('GET', '/v1/sovereign/health');
+    document.getElementById('btnSovCharter').onclick = () => api('GET', '/v1/sovereign/domains/' + encodeURIComponent(document.getElementById('sovDomainId').value.trim()) + '/charter');
+    document.getElementById('btnSovAudit').onclick = () => {
+      const d = document.getElementById('sovDomainId').value.trim();
+      api('GET', '/v1/sovereign/audit' + (d ? ('?domain_id=' + encodeURIComponent(d)) : ''));
+    };
+    document.getElementById('btnSovDomain').onclick = () => api('GET', '/v1/sovereign/domains/' + encodeURIComponent(document.getElementById('sovDomainId').value.trim()));
+    document.getElementById('btnSovEval').onclick = () => api('POST', '/v1/sovereign/policy/evaluate', {
+      subject_identity_id: 'prin-operator-a',
+      source_domain_id: document.getElementById('sovDomainId').value.trim(),
+      target_domain_id: document.getElementById('sovDomainId').value.trim(),
+      requested_action: document.getElementById('sovAction').value.trim(),
+    });
+    document.getElementById('btnSovResources').onclick = () => api('GET', '/v1/sovereign/resources/' + encodeURIComponent(document.getElementById('sovDomainId').value.trim()));
+    document.getElementById('btnTreatyHealth').onclick = () => api('GET', '/v1/treaty/health');
+    document.getElementById('btnTreatyPeers').onclick = () => api('GET', '/v1/treaty/peers');
+    document.getElementById('btnTreatyList').onclick = () => api('GET', '/v1/treaty/agreements');
+    document.getElementById('btnTreatyQueues').onclick = () => api('GET', '/v1/treaty/queues');
+    document.getElementById('btnTreatyMetrics').onclick = () => api('GET', '/v1/treaty/metrics');
+    document.getElementById('btnTreatyAudit').onclick = () => api('GET', '/v1/treaty/audit');
+    document.getElementById('btnSovBootstrap').onclick = () => api('POST', '/v1/sovereign/bootstrap', {
+      domain_id: document.getElementById('sovDomainId').value.trim(),
+      owner_identity_id: 'prin-operator-a',
+      mode: 'owner',
+    });
+
+    health();
+  </script>
+</body>
+</html>

@@ -1,0 +1,23 @@
+{
+  "ok": true,
+  "hardware_note": "single host logical nodes",
+  "results": [
+    {
+      "nodes_logical": 10,
+      "messages": 100000,
+      "channel": "fast",
+      "size_bytes": 1024,
+      "success": 100000,
+      "fail": 0,
+      "loss_rate": 0.0,
+      "duplicate_rate": 0.0,
+      "p50_ms": 13.863,
+      "p95_ms": 37.504,
+      "p99_ms": 56.566,
+      "throughput_msg_s": 587.84,
+      "wall_s": 170.116,
+      "rss_mb_max": 266.59,
+      "node_model": "logical_thread_workers_not_physical_devices"
+    }
+  ]
+}
